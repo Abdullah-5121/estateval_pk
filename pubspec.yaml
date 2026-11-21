@@ -1,7 +1,7 @@
 name: estateval_pk
 description: EstateVal PK - Pakistan real estate valuation app (Flutter).
 publish_to: 'none'
-version: 0.1.0+1
+version: 0.2.0+1
 
 environment:
   sdk: '>=3.3.0 <4.0.0'
@@ -9,10 +9,10 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  provider: ^6.1.2
+  shared_preferences: ^2.3.2
   google_fonts: ^6.2.1
   cupertino_icons: ^1.0.8
-  # Added in later weeks (do not add yet):
-  #   Week 2: provider, shared_preferences
 
 dev_dependencies:
   flutter_test:
