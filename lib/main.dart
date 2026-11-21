@@ -1,38 +1,35 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/theme.dart';
-import 'screens/design_demo_screen.dart';
+import 'screens/splash_screen.dart';
+import 'state/app_state.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const EstateValApp());
+  final prefs = await SharedPreferences.getInstance();
+  runApp(
+    ChangeNotifierProvider(
+      create: (_) => AppState(prefs),
+      child: const EstateValApp(),
+    ),
+  );
 }
 
-class EstateValApp extends StatefulWidget {
+class EstateValApp extends StatelessWidget {
   const EstateValApp({super.key});
 
   @override
-  State<EstateValApp> createState() => _EstateValAppState();
-}
-
-class _EstateValAppState extends State<EstateValApp> {
-  // Week 1: theme is kept in memory only. Week 6 moves this into AppState
-  // + Settings so it survives restarts.
-  ThemeMode _mode = ThemeMode.light;
-
-  void _toggleTheme() => setState(() {
-        _mode = _mode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
-      });
-
-  @override
   Widget build(BuildContext context) {
+    final mode = context.select<AppState, ThemeMode>((s) => s.themeMode);
     return MaterialApp(
       title: 'EstateVal PK',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
-      themeMode: _mode,
+      themeMode: mode,
       builder: (context, child) {
         final dark = Theme.of(context).brightness == Brightness.dark;
         return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -41,7 +38,7 @@ class _EstateValAppState extends State<EstateValApp> {
           child: child!,
         );
       },
-      home: DesignDemoScreen(onToggleTheme: _toggleTheme),
+      home: const SplashScreen(),
     );
   }
 }

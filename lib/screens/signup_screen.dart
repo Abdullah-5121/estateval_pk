@@ -1,0 +1,116 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../core/theme.dart';
+import '../state/app_state.dart';
+import '../widgets/common.dart';
+import 'main_shell.dart';
+
+class SignupScreen extends StatefulWidget {
+  const SignupScreen({super.key});
+  @override
+  State<SignupScreen> createState() => _SignupScreenState();
+}
+
+class _SignupScreenState extends State<SignupScreen> {
+  final _form = GlobalKey<FormState>();
+  final _name = TextEditingController();
+  final _email = TextEditingController();
+  final _pass = TextEditingController();
+  final _confirm = TextEditingController();
+  bool _hide = true;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _email.dispose();
+    _pass.dispose();
+    _confirm.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (!_form.currentState!.validate()) return;
+    context.read<AppState>().signUp(_name.text, _email.text, _pass.text);
+    Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const MainShell()), (r) => false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final eye = IconButton(
+      icon: Icon(_hide ? Icons.visibility_off_outlined : Icons.visibility_outlined, color: context.muted),
+      onPressed: () => setState(() => _hide = !_hide),
+    );
+    return Scaffold(
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+          child: Form(
+            key: _form,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                CircleIconButton(icon: Icons.arrow_back_rounded, onTap: () => Navigator.of(context).maybePop()),
+                const SizedBox(height: 20),
+                const BrandMark(),
+                const SizedBox(height: 20),
+                Text('Create account', style: ts(28, w: FontWeight.w700)),
+                const SizedBox(height: 4),
+                Text('Start valuing properties in minutes', style: ts(14, color: context.muted)),
+                const SizedBox(height: 24),
+                AppTextField(
+                  label: 'Full name',
+                  hint: 'Ahmed Khan',
+                  controller: _name,
+                  validator: (v) => Validators.required(v, 'Name'),
+                  action: TextInputAction.next,
+                ),
+                const SizedBox(height: 16),
+                AppTextField(
+                  label: 'Email',
+                  hint: 'you@email.com',
+                  controller: _email,
+                  keyboard: TextInputType.emailAddress,
+                  validator: Validators.email,
+                  action: TextInputAction.next,
+                ),
+                const SizedBox(height: 16),
+                AppTextField(
+                  label: 'Password',
+                  hint: '••••••••',
+                  controller: _pass,
+                  obscure: _hide,
+                  validator: Validators.password,
+                  suffix: eye,
+                  action: TextInputAction.next,
+                ),
+                const SizedBox(height: 16),
+                AppTextField(
+                  label: 'Confirm password',
+                  hint: '••••••••',
+                  controller: _confirm,
+                  obscure: _hide,
+                  validator: (v) => v != _pass.text ? 'Passwords do not match' : null,
+                  action: TextInputAction.done,
+                ),
+                const SizedBox(height: 24),
+                PrimaryButton(label: 'Create Account', onPressed: _submit),
+                const SizedBox(height: 24),
+                Center(
+                  child: GestureDetector(
+                    onTap: () => Navigator.of(context).maybePop(),
+                    child: Text.rich(TextSpan(
+                      text: 'Already have an account?  ',
+                      style: ts(14, w: FontWeight.w500, color: context.muted),
+                      children: [TextSpan(text: 'Log in', style: ts(14, w: FontWeight.w700, color: AppColors.primary))],
+                    )),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
