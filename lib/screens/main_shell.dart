@@ -3,47 +3,92 @@ import 'package:provider/provider.dart';
 
 import '../core/theme.dart';
 import '../state/app_state.dart';
-import '../widgets/common.dart';
-import 'login_screen.dart';
+import 'coming_soon_screen.dart';
+import 'home_screen.dart';
 
-/// Week 2 placeholder shown after login / signup.
-/// Week 3 replaces this with the real bottom-navigation shell.
 class MainShell extends StatelessWidget {
   const MainShell({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final name = context.watch<AppState>().userName;
+    final tab = context.select<AppState, int>((s) => s.tab);
     return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const BrandMark(size: 72),
-                const SizedBox(height: 16),
-                Text('Welcome, $name', style: ts(22, w: FontWeight.w700), textAlign: TextAlign.center),
-                const SizedBox(height: 6),
-                Text('The main app arrives in Week 3.', style: ts(14, color: context.muted)),
-                const SizedBox(height: 24),
-                SizedBox(
-                  width: 220,
-                  child: PrimaryButton(
-                    label: 'Log out',
-                    outlined: true,
-                    onPressed: () {
-                      context.read<AppState>().logOut();
-                      Navigator.of(context).pushAndRemoveUntil(
-                        MaterialPageRoute(builder: (_) => const LoginScreen()),
-                        (route) => false,
-                      );
-                    },
+      body: IndexedStack(
+        index: tab,
+        children: const [
+          HomeScreen(),
+          // Placeholders: replaced by real screens in Week 4 (Valuate) and Week 6 (Insights, Profile).
+          ComingSoonScreen(title: 'Valuate', icon: Icons.price_change_rounded, week: 4),
+          ComingSoonScreen(title: 'Insights', icon: Icons.bar_chart_rounded, week: 6),
+          ComingSoonScreen(title: 'Profile', icon: Icons.person_rounded, week: 6, showLogout: true),
+        ],
+      ),
+      bottomNavigationBar: _BottomNav(index: tab, onTap: context.read<AppState>().setTab),
+    );
+  }
+}
+
+class _BottomNav extends StatelessWidget {
+  const _BottomNav({required this.index, required this.onTap});
+  final int index;
+  final ValueChanged<int> onTap;
+
+  static const _items = [
+    (Icons.home_outlined, Icons.home_rounded, 'Home'),
+    (Icons.price_change_outlined, Icons.price_change_rounded, 'Valuate'),
+    (Icons.bar_chart_outlined, Icons.bar_chart_rounded, 'Insights'),
+    (Icons.person_outline_rounded, Icons.person_rounded, 'Profile'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: context.surface,
+        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.08), blurRadius: 16, offset: const Offset(0, -4))],
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Row(
+            children: [
+              for (var i = 0; i < _items.length; i++)
+                Expanded(
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: () => onTap(i),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 220),
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: i == index ? context.softFill : Colors.transparent,
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            child: Icon(
+                              i == index ? _items[i].$2 : _items[i].$1,
+                              size: 24,
+                              color: i == index ? AppColors.primary : context.muted,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            _items[i].$3,
+                            style: ts(11,
+                                w: i == index ? FontWeight.w600 : FontWeight.w500,
+                                color: i == index ? AppColors.primary : context.muted),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
-              ],
-            ),
+            ],
           ),
         ),
       ),
