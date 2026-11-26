@@ -11,8 +11,8 @@ and the app estimates a fair price in PKR (Lahore, Islamabad, Karachi, Rawalpind
 | Week | Branch | Scope | Status |
 |------|--------|-------|--------|
 | 1 | `feature/setup-design-system` | Project setup, theme, formatters, shared widgets | Done |
-| 2 | `feature/auth-onboarding` | Splash, onboarding, login, signup, app state | In progress |
-| 3 | `feature/home-listings` | Bottom nav, Home, listings, Property Detail | Planned |
+| 2 | `feature/auth-onboarding` | Splash, onboarding, login, signup, app state | Done |
+| 3 | `feature/home-listings` | Bottom nav, Home, listings, Property Detail | In progress |
 | 4 | `feature/valuation-flow` | Valuation form, predicting, result, model interface | Planned |
 | 5 | `feature/history-saved-compare` | History, Saved, Compare | Planned |
 | 6 | `feature/insights-profile-settings` | Insights, Profile, Settings, dark mode | Planned |
