@@ -5,6 +5,7 @@ import '../core/theme.dart';
 import '../state/app_state.dart';
 import 'coming_soon_screen.dart';
 import 'home_screen.dart';
+import 'valuation_form_screen.dart';
 
 class MainShell extends StatelessWidget {
   const MainShell({super.key});
@@ -17,8 +18,8 @@ class MainShell extends StatelessWidget {
         index: tab,
         children: const [
           HomeScreen(),
-          // Placeholders: replaced by real screens in Week 4 (Valuate) and Week 6 (Insights, Profile).
-          ComingSoonScreen(title: 'Valuate', icon: Icons.price_change_rounded, week: 4),
+          ValuationFormScreen(),
+          // Placeholders: replaced by real screens in Week 6 (Insights, Profile).
           ComingSoonScreen(title: 'Insights', icon: Icons.bar_chart_rounded, week: 6),
           ComingSoonScreen(title: 'Profile', icon: Icons.person_rounded, week: 6, showLogout: true),
         ],
