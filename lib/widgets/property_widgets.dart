@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../core/format.dart';
@@ -40,7 +40,7 @@ class ListingImage extends StatelessWidget {
             child: Icon(
               listing.type == 'Plot' ? Icons.landscape_rounded : Icons.home_work_rounded,
               size: height * 0.7,
-              color: Colors.white.withOpacity(0.18),
+              color: Colors.white.withValues(alpha: 0.18),
             ),
           ),
           if (child != null) Positioned.fill(child: child!),
@@ -76,7 +76,7 @@ class VerdictBadge extends StatelessWidget {
         }
         return Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          decoration: BoxDecoration(color: color.withOpacity(0.14), borderRadius: BorderRadius.circular(10)),
+          decoration: BoxDecoration(color: color.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(10)),
           child: Text(label, style: ts(11, w: FontWeight.w600, color: color)),
         );
       },
@@ -151,3 +151,50 @@ class PropertyCard extends StatelessWidget {
   }
 }
 
+class ValuationTile extends StatelessWidget {
+  const ValuationTile({super.key, required this.record, required this.onTap});
+  final ValuationRecord record;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final r = record;
+    return AppCard(
+      onTap: onTap,
+      padding: const EdgeInsets.all(14),
+      child: Row(
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(color: context.softFill, borderRadius: BorderRadius.circular(14)),
+            child: const Icon(Icons.home_work_outlined, color: AppColors.primary),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(formatPkr(r.result.price), style: ts(16, w: FontWeight.w700, color: AppColors.primary)),
+                const SizedBox(height: 2),
+                Text('${r.input.area}, ${r.input.city}', maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(13, w: FontWeight.w600)),
+                const SizedBox(height: 2),
+                Text(r.input.summary, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(12, color: context.muted)),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(formatDate(r.createdAt), style: ts(11, color: context.muted)),
+              const SizedBox(height: 6),
+              Icon(r.saved ? Icons.bookmark_rounded : Icons.chevron_right_rounded,
+                  color: r.saved ? AppColors.accent : context.muted),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
