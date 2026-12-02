@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
@@ -7,6 +7,7 @@ import '../core/theme.dart';
 import '../models/valuation.dart';
 import '../state/app_state.dart';
 import '../widgets/common.dart';
+import 'compare_screen.dart';
 
 class ResultScreen extends StatelessWidget {
   const ResultScreen({super.key, required this.record});
@@ -92,7 +93,7 @@ class ResultScreen extends StatelessWidget {
                         child: LinearProgressIndicator(
                           value: r.confidence.clamp(0.0, 1.0),
                           minHeight: 8,
-                          backgroundColor: Colors.white.withOpacity(0.2),
+                          backgroundColor: Colors.white.withValues(alpha: 0.2),
                           valueColor: const AlwaysStoppedAnimation(AppColors.accent),
                         ),
                       ),
@@ -186,8 +187,8 @@ class ResultScreen extends StatelessWidget {
                       label: 'Compare',
                       outlined: true,
                       icon: Icons.compare_arrows_rounded,
-                      // Week 5 replaces this with navigation to CompareScreen.
-                      onPressed: () => toast(context, 'Compare arrives in Week 5'),
+                      onPressed: () => Navigator.of(context)
+                          .push(MaterialPageRoute(builder: (_) => CompareScreen(initial: record))),
                     ),
                   ),
                 ],
