@@ -12,9 +12,9 @@ and the app estimates a fair price in PKR (Lahore, Islamabad, Karachi, Rawalpind
 |------|--------|-------|--------|
 | 1 | `feature/setup-design-system` | Project setup, theme, formatters, shared widgets | Done |
 | 2 | `feature/auth-onboarding` | Splash, onboarding, login, signup, app state | Done |
-| 3 | `feature/home-listings` | Bottom nav, Home, listings, Property Detail | In progress |
-| 4 | `feature/valuation-flow` | Valuation form, predicting, result, model interface | Planned |
-| 5 | `feature/history-saved-compare` | History, Saved, Compare | Planned |
+| 3 | `feature/home-listings` | Bottom nav, Home, listings, Property Detail | Done |
+| 4 | `feature/valuation-flow` | Valuation form, predicting, result, model interface | Done |
+| 5 | `feature/history-saved-compare` | History, Saved, Compare | In progress |
 | 6 | `feature/insights-profile-settings` | Insights, Profile, Settings, dark mode | Planned |
 | 7 | `feature/ml-integration` | Real ML model + real data | Planned |
 | 8 | `release/final` | Bug fixes, tests, docs, release APK | Planned |

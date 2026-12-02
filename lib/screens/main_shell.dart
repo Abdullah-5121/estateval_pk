@@ -1,10 +1,12 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../core/theme.dart';
 import '../state/app_state.dart';
 import 'coming_soon_screen.dart';
+import 'history_screen.dart';
 import 'home_screen.dart';
+import 'saved_screen.dart';
 import 'valuation_form_screen.dart';
 
 class MainShell extends StatelessWidget {
@@ -16,12 +18,22 @@ class MainShell extends StatelessWidget {
     return Scaffold(
       body: IndexedStack(
         index: tab,
-        children: const [
-          HomeScreen(),
-          ValuationFormScreen(),
+        children: [
+          const HomeScreen(),
+          const ValuationFormScreen(),
           // Placeholders: replaced by real screens in Week 6 (Insights, Profile).
-          ComingSoonScreen(title: 'Insights', icon: Icons.bar_chart_rounded, week: 6),
-          ComingSoonScreen(title: 'Profile', icon: Icons.person_rounded, week: 6, showLogout: true),
+          const ComingSoonScreen(title: 'Insights', icon: Icons.bar_chart_rounded, week: 6),
+          // Week 5: History and Saved are reachable from the Profile placeholder until Week 6.
+          ComingSoonScreen(
+            title: 'Profile',
+            icon: Icons.person_rounded,
+            week: 6,
+            showLogout: true,
+            actions: [
+              ComingSoonAction('Valuation history', (_) => const HistoryScreen()),
+              ComingSoonAction('Saved items', (_) => const SavedScreen()),
+            ],
+          ),
         ],
       ),
       bottomNavigationBar: _BottomNav(index: tab, onTap: context.read<AppState>().setTab),
@@ -46,7 +58,7 @@ class _BottomNav extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: context.surface,
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.08), blurRadius: 16, offset: const Offset(0, -4))],
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 16, offset: const Offset(0, -4))],
       ),
       child: SafeArea(
         top: false,
