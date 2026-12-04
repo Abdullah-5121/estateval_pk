@@ -15,8 +15,8 @@ and the app estimates a fair price in PKR (Lahore, Islamabad, Karachi, Rawalpind
 | 3 | `feature/home-listings` | Bottom nav, Home, listings, Property Detail | Done |
 | 4 | `feature/valuation-flow` | Valuation form, predicting, result, model interface | Done |
 | 5 | `feature/history-saved-compare` | History, Saved, Compare | Done |
-| 6 | `feature/insights-profile-settings` | Insights, Profile, Settings, dark mode | In progress |
-| 7 | `feature/ml-integration` | Real ML model + real data | Planned |
+| 6 | `feature/insights-profile-settings` | Insights, Profile, Settings, dark mode | Done |
+| 7 | `feature/ml-integration` | Real ML model + real data | In progress |
 | 8 | `release/final` | Bug fixes, tests, docs, release APK | Planned |
 
 ## Run it
