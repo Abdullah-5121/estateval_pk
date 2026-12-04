@@ -36,3 +36,8 @@ Thumbs.db
 .env
 google-services.json
 GoogleService-Info.plist
+
+# Python model server
+server/.venv/
+server/__pycache__/
+*.csv

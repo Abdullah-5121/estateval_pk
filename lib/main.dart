@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/theme.dart';
 import 'screens/splash_screen.dart';
+import 'services/predictor_factory.dart';
 import 'state/app_state.dart';
 
 Future<void> main() async {
@@ -12,7 +13,7 @@ Future<void> main() async {
   final prefs = await SharedPreferences.getInstance();
   runApp(
     ChangeNotifierProvider(
-      create: (_) => AppState(prefs),
+      create: (_) => AppState(prefs, predictor: createPredictor()),
       child: const EstateValApp(),
     ),
   );
