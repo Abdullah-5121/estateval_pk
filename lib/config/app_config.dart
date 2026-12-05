@@ -7,7 +7,10 @@
 class AppConfig {
   AppConfig._();
 
-  static const apiBaseUrl = String.fromEnvironment('API_BASE_URL');
+ static const apiBaseUrl = String.fromEnvironment(
+  'API_BASE_URL',
+  defaultValue: 'https://estateval-pk.onrender.com',
+);
 
   static bool get hasApi => apiBaseUrl.trim().isNotEmpty;
 }
