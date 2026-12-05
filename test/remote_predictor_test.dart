@@ -72,4 +72,17 @@ void main() {
     );
     expect((await p.predict(_input)).isPlaceholder, isFalse);
   });
+
+  test('warmUp calls /health and never throws', () async {
+    late Uri seen;
+    final ok = MockClient((req) async {
+      seen = req.url;
+      return http.Response('{"status":"ok"}', 200);
+    });
+    await RemotePricePredictor('https://api.example.com/', client: ok).warmUp();
+    expect(seen.toString(), 'https://api.example.com/health');
+
+    final bad = MockClient((_) async => throw Exception('offline'));
+    await RemotePricePredictor('https://api.example.com', client: bad).warmUp();
+  });
 }
