@@ -1,7 +1,10 @@
 """EstateVal PK model API.
 
 Run:  uvicorn app:app --host 0.0.0.0 --port 8000
-Env:  MODEL_PATH (default model.joblib)
+Env:  MODEL_PATH (default model.joblib next to this file)
+
+If the model file does not exist yet, the server trains one from
+data/synthetic_properties.csv when it starts (takes a few seconds).
 """
 import os
 
@@ -10,19 +13,24 @@ import pandas as pd
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
-MODEL_PATH = os.environ.get("MODEL_PATH", "model.joblib")
+import train_model
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+MODEL_PATH = os.environ.get("MODEL_PATH", os.path.join(HERE, "model.joblib"))
 
 app = FastAPI(title="EstateVal PK model API")
-_artifact = None
 
 
-def artifact():
-    global _artifact
-    if _artifact is None:
-        if not os.path.exists(MODEL_PATH):
-            raise HTTPException(503, f"Model file not found: {MODEL_PATH}. Run train_model.py first.")
-        _artifact = joblib.load(MODEL_PATH)
-    return _artifact
+def _load_or_train():
+    if os.path.exists(MODEL_PATH):
+        return joblib.load(MODEL_PATH)
+    if os.path.exists(train_model.DEFAULT_CSV):
+        print(f"{MODEL_PATH} not found - training from {train_model.DEFAULT_CSV}")
+        return train_model.train(train_model.DEFAULT_CSV, MODEL_PATH, verbose=False)
+    raise RuntimeError(f"No model at {MODEL_PATH} and no dataset to train from.")
+
+
+ARTIFACT = _load_or_train()
 
 
 class PropertyIn(BaseModel):
@@ -40,28 +48,30 @@ class PropertyIn(BaseModel):
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "model_loaded": os.path.exists(MODEL_PATH)}
+    m = ARTIFACT.get("metrics", {})
+    return {"status": "ok", "model": ARTIFACT["model_name"], "rows_train": m.get("rows_train")}
 
 
 @app.post("/predict")
 def predict(p: PropertyIn):
     if p.marla <= 0:
         raise HTTPException(422, "marla must be positive")
-    art = artifact()
+    # Plots have no rooms; the app may still send the form's default values.
+    beds, baths = (0, 0) if p.type == "Plot" else (p.bedrooms, p.bathrooms)
     row = pd.DataFrame([{
         "city": p.city, "area": p.area, "type": p.type,
-        "bedrooms": p.bedrooms, "bathrooms": p.bathrooms, "marla": p.marla,
+        "bedrooms": beds, "bathrooms": baths, "marla": p.marla,
     }])
-    price = float(art["pipeline"].predict(row)[0])
-    pct = art["range_pct"]
+    price = float(ARTIFACT["pipeline"].predict(row)[0])
+    pct = ARTIFACT["range_pct"]
     per_marla = price / p.marla
-    area_avg = art["area_avg_per_marla"].get(f"{p.city}|{p.area}|{p.type}", per_marla)
+    area_avg = ARTIFACT["area_avg_per_marla"].get(f"{p.city}|{p.area}|{p.type}", per_marla)
     return {
         "price": price,
         "low": price * (1 - pct),
         "high": price * (1 + pct),
-        "confidence": art["confidence"],
+        "confidence": ARTIFACT["confidence"],
         "pricePerMarla": per_marla,
         "areaAvgPerMarla": area_avg,
-        "modelName": art["model_name"],
+        "modelName": ARTIFACT["model_name"],
     }

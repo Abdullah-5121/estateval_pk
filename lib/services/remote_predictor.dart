@@ -12,7 +12,7 @@ class RemotePricePredictor implements PricePredictor {
   RemotePricePredictor(
     String baseUrl, {
     http.Client? client,
-    this.timeout = const Duration(seconds: 20),
+    this.timeout = const Duration(seconds: 75),
   })  : baseUrl = baseUrl.trim().replaceAll(RegExp(r'/+$'), ''),
         _client = client ?? http.Client();
 
@@ -22,6 +22,14 @@ class RemotePricePredictor implements PricePredictor {
 
   @override
   String get name => 'EstateVal model';
+
+  /// Wakes a sleeping free-tier server (the first request can take about a minute).
+  /// Fire and forget: errors are ignored, the next prediction simply falls back.
+  Future<void> warmUp() async {
+    try {
+      await _client.get(Uri.parse('$baseUrl/health')).timeout(const Duration(seconds: 90));
+    } catch (_) {}
+  }
 
   @override
   Future<PredictionResult> predict(PropertyInput input) async {

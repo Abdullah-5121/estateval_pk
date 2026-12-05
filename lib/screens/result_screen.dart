@@ -93,7 +93,7 @@ class ResultScreen extends StatelessWidget {
                         child: LinearProgressIndicator(
                           value: r.confidence.clamp(0.0, 1.0),
                           minHeight: 8,
-                          backgroundColor: Colors.white.withValues(alpha: 0.2),
+                          backgroundColor: Colors.white.withOpacity(0.2),
                           valueColor: const AlwaysStoppedAnimation(AppColors.accent),
                         ),
                       ),
@@ -197,6 +197,10 @@ class ResultScreen extends StatelessWidget {
               Center(
                 child: Text('Estimates are indicative and not a formal valuation.',
                     style: ts(11, color: context.muted)),
+              ),
+              const SizedBox(height: 4),
+              Center(
+                child: Text('Model: ${record.result.modelName}', style: ts(11, color: context.muted)),
               ),
             ],
           ),

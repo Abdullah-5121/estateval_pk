@@ -1,0 +1,105 @@
+{
+  "Lahore": {
+    "DHA Phase 6": {
+      "house_10_marla_cr": 5.85,
+      "rate_per_marla": 5625000,
+      "basis": "zameen"
+    },
+    "Gulberg III": {
+      "house_10_marla_cr": 8.0,
+      "rate_per_marla": 7692308,
+      "basis": "estimate"
+    },
+    "Bahria Town": {
+      "house_10_marla_cr": 3.93,
+      "rate_per_marla": 3778846,
+      "basis": "zameen"
+    },
+    "Johar Town": {
+      "house_10_marla_cr": 4.58,
+      "rate_per_marla": 4403846,
+      "basis": "zameen"
+    },
+    "Model Town": {
+      "house_10_marla_cr": 5.41,
+      "rate_per_marla": 5201923,
+      "basis": "zameen"
+    }
+  },
+  "Islamabad": {
+    "DHA Phase 2": {
+      "house_10_marla_cr": 6.97,
+      "rate_per_marla": 6701923,
+      "basis": "zameen"
+    },
+    "Bahria Town": {
+      "house_10_marla_cr": 4.2,
+      "rate_per_marla": 4038462,
+      "basis": "estimate"
+    },
+    "F-10": {
+      "house_10_marla_cr": 14.0,
+      "rate_per_marla": 13461538,
+      "basis": "estimate"
+    },
+    "G-13": {
+      "house_10_marla_cr": 7.47,
+      "rate_per_marla": 7182692,
+      "basis": "zameen"
+    },
+    "E-11": {
+      "house_10_marla_cr": 9.5,
+      "rate_per_marla": 9134615,
+      "basis": "estimate"
+    }
+  },
+  "Karachi": {
+    "DHA Phase 6": {
+      "house_10_marla_cr": 8.0,
+      "rate_per_marla": 7692308,
+      "basis": "dawn"
+    },
+    "Clifton": {
+      "house_10_marla_cr": 9.0,
+      "rate_per_marla": 8653846,
+      "basis": "dawn"
+    },
+    "Gulshan-e-Iqbal": {
+      "house_10_marla_cr": 4.0,
+      "rate_per_marla": 3846154,
+      "basis": "estimate"
+    },
+    "North Nazimabad": {
+      "house_10_marla_cr": 5.0,
+      "rate_per_marla": 4807692,
+      "basis": "dawn"
+    },
+    "Bahria Town Karachi": {
+      "house_10_marla_cr": 3.0,
+      "rate_per_marla": 2884615,
+      "basis": "estimate"
+    }
+  },
+  "Rawalpindi": {
+    "Bahria Town": {
+      "house_10_marla_cr": 4.35,
+      "rate_per_marla": 4182692,
+      "basis": "zameen"
+    },
+    "DHA Phase 1": {
+      "house_10_marla_cr": 6.0,
+      "rate_per_marla": 5769231,
+      "basis": "estimate"
+    },
+    "Satellite Town": {
+      "house_10_marla_cr": 5.0,
+      "rate_per_marla": 4807692,
+      "basis": "estimate"
+    },
+    "Chaklala Scheme III": {
+      "house_10_marla_cr": 4.82,
+      "rate_per_marla": 4634615,
+      "basis": "zameen"
+    }
+  }
+}
