@@ -1,0 +1,9 @@
+# Render Blueprint: lets Render create the model service from this file (optional).
+# Dashboard route: New + -> Web Service -> pick the repo -> Language: Docker, Root Directory: server.
+services:
+  - type: web
+    name: estateval-pk-api
+    runtime: docker
+    rootDir: server
+    plan: free
+    healthCheckPath: /health

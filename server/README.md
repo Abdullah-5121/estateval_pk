@@ -2,32 +2,35 @@
 
 Small FastAPI service that the Flutter app calls at `POST /predict`.
 
-## 1. Train (needs your dataset)
+## Quick start
 ```bash
 cd server
 python -m venv .venv
 .venv\Scripts\activate          # Windows   (macOS/Linux: source .venv/bin/activate)
 pip install -r requirements.txt
-python train_model.py path/to/dataset.csv   # writes model.joblib
-```
-CSV columns: `city, area, type, bedrooms, bathrooms, marla, price` (price in PKR,
-size converted to marla, spellings identical to `lib/data/constants.dart`).
-The script prints MAE, R2 and the median relative error on a held-out 20% split.
-
-## 2. Run
-```bash
 uvicorn app:app --host 0.0.0.0 --port 8000
 ```
+On the first start it trains a model from `data/synthetic_properties.csv` and saves `model.joblib` (about 5 seconds).
 Check `http://localhost:8000/health`, or the interactive docs at `/docs`.
+Connecting a phone and deploying: see `../docs/HOSTING.md`.
 
-## 3. Point the app at it
+## Files
+| File | Purpose |
+|------|---------|
+| `generate_dataset.py` | Builds the synthetic dataset and `lib/data/constants.dart` from one price table |
+| `data/synthetic_properties.csv` | Generated training data (6,080 rows) |
+| `data/area_rates.json` | The price table in JSON, with the basis of each figure |
+| `train_model.py` | Trains the model; prints MAE, R2 and the median relative error |
+| `app.py` | The API (`/health`, `/predict`) |
+| `Dockerfile` | Template for hosting |
+
+## Retrain
 ```bash
-flutter run --dart-define=API_BASE_URL=http://<your-pc-ip>:8000
+python generate_dataset.py --write-dart ../lib/data/constants.dart   # only if you changed the price table
+python train_model.py                                                 # or: python train_model.py my_real_data.csv
 ```
-Plain `http://` only works while testing: Android 9+ blocks it in release builds
-unless you add a network security config. Deploy over HTTPS for the final APK.
-If the API is unreachable the app falls back to the placeholder estimator and
-labels the result as a demo estimate.
+Your own CSV needs the columns `city, area, type, bedrooms, bathrooms, marla, price` with the same spellings as
+`lib/data/constants.dart`. Delete `model.joblib` or re-run `train_model.py` after changing the data.
 
 ## Request / response
 Request = `PropertyInput.toJson()`, response = `PredictionResult.fromJson()`:
@@ -36,8 +39,9 @@ Request = `PropertyInput.toJson()`, response = `PredictionResult.fromJson()`:
   "bedrooms": 4, "bathrooms": 3, "size": 10, "unit": "marla", "marla": 10.0 }
 ```
 ```json
-{ "price": 48500000, "low": 43650000, "high": 53350000, "confidence": 0.87,
-  "pricePerMarla": 4850000, "areaAvgPerMarla": 4570000, "modelName": "rf-v1" }
+{ "price": 55878258, "low": 49427819, "high": 62328697, "confidence": 0.94,
+  "pricePerMarla": 5587826, "areaAvgPerMarla": 6036410, "modelName": "EstateVal RF (synthetic data)" }
 ```
-`low`/`high` come from the 80th percentile of the model's relative error on held-out data,
-and `confidence` is `1 - median relative error`. They are simple heuristics, not statistical guarantees.
+`low`/`high` use the 80th percentile of the model's relative error on held-out data, and `confidence` is
+`1 - median relative error`. These are simple heuristics, not statistical guarantees. Because the training data is
+synthetic (see `../docs/DATA_SOURCES.md`) the error figures only describe how well the model reproduces the generator.
