@@ -41,3 +41,5 @@ GoogleService-Info.plist
 server/.venv/
 server/__pycache__/
 *.csv
+!server/data/*.csv
+server/model.joblib
