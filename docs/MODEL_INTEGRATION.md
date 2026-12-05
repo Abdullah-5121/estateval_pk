@@ -28,3 +28,11 @@ No screen needed to change.
 ## On-device alternative
 Convert the model to ONNX / TFLite and implement `PricePredictor.predict` locally,
 then return it from `createPredictor()`.
+
+## Week 9 update: model trained and connected
+- The model is trained on a **synthetic** dataset anchored to published price levels; see `docs/DATA_SOURCES.md`.
+- The server trains itself on first start; see `server/README.md` and `docs/HOSTING.md` for running it and connecting a phone.
+- `lib/data/constants.dart` is now generated from the same price table as the dataset, so the demo estimator, the model
+  and the Insights screen agree.
+- The Result screen shows which model produced the estimate (`Model: EstateVal RF (synthetic data)`).
+- Contract test: `test/model_contract_test.dart` holds a real server answer and checks that the app can read it.
