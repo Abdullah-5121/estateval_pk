@@ -5,15 +5,18 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/theme.dart';
 import 'screens/splash_screen.dart';
+import 'services/cloud_services.dart';
 import 'services/predictor_factory.dart';
 import 'state/app_state.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final prefs = await SharedPreferences.getInstance();
+  // null when Firebase is not configured on this machine -> local demo login keeps working.
+  final cloud = await initCloudServices();
   runApp(
     ChangeNotifierProvider(
-      create: (_) => AppState(prefs, predictor: createPredictor()),
+      create: (_) => AppState(prefs, predictor: createPredictor(), auth: cloud?.auth, store: cloud?.store),
       child: const EstateValApp(),
     ),
   );
