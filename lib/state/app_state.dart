@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -5,6 +6,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/property.dart';
 import '../models/valuation.dart';
+import '../services/auth_service.dart';
+import '../services/cloud_store.dart';
 import '../services/predictor_service.dart';
 
 /// DEMO auth only: one local account stored on the device.
@@ -21,9 +24,22 @@ class UserAccount {
 }
 
 class AppState extends ChangeNotifier {
-  AppState(this._prefs, {PricePredictor? predictor}) : predictor = predictor ?? MockPricePredictor() {
+  /// [auth] and [store] are optional: without them the app keeps the local demo login.
+  /// With them (Firebase) sign-up / log-in / Google go through [AuthService] and the
+  /// user's saved items and history are synced to [CloudStore].
+  AppState(this._prefs, {PricePredictor? predictor, AuthService? auth, CloudStore? store})
+      : predictor = predictor ?? MockPricePredictor(),
+        _auth = auth,
+        _store = store {
     _load();
   }
+
+  final AuthService? _auth;
+  final CloudStore? _store;
+  AuthUser? _cloudUser;
+
+  bool get cloudEnabled => _auth != null && _store != null;
+  bool get isCloudUser => _cloudUser != null;
 
   final SharedPreferences _prefs;
 
@@ -61,6 +77,16 @@ class AppState extends ChangeNotifier {
       } catch (_) {}
     }
     loggedIn = (_prefs.getBool('loggedIn') ?? false) && _account != null;
+    final restored = cloudEnabled && _prefs.getString('authMode') == 'cloud' ? _auth!.currentUser : null;
+    if (restored != null) {
+      _cloudUser = restored;
+      _account = UserAccount(name: restored.name, email: restored.email, password: '');
+      loggedIn = true;
+    } else if (_prefs.getString('authMode') == 'cloud') {
+      // The cloud session is gone (signed out elsewhere, or Firebase is unavailable).
+      loggedIn = false;
+      _account = null;
+    }
     final tm = _prefs.getInt('themeMode');
     if (tm != null && tm >= 0 && tm < ThemeMode.values.length) themeMode = ThemeMode.values[tm];
     areaUnit = _prefs.getString('areaUnit') == 'kanal' ? AreaUnit.kanal : AreaUnit.marla;
@@ -71,6 +97,7 @@ class AppState extends ChangeNotifier {
         history.add(ValuationRecord.fromJson(jsonDecode(s) as Map<String, dynamic>));
       } catch (_) {}
     }
+    if (_cloudUser != null) unawaited(_syncFromCloud());
   }
 
   // ---------------------------------------------------------------- auth
@@ -104,6 +131,18 @@ class AppState extends ChangeNotifier {
   }
 
   void logOut() {
+    if (_cloudUser != null) {
+      // Cloud account: end the Firebase session and remove this user's data from the device.
+      final auth = _auth;
+      if (auth != null) unawaited(auth.logOut().catchError((Object _) {}));
+      _cloudUser = null;
+      _account = null;
+      history.clear();
+      savedListings.clear();
+      _prefs.remove('authMode');
+      _prefs.remove('history');
+      _prefs.remove('savedListings');
+    }
     loggedIn = false;
     tab = 0;
     _prefs.setBool('loggedIn', false);
@@ -114,8 +153,107 @@ class AppState extends ChangeNotifier {
     final a = _account;
     if (a == null || name.trim().isEmpty) return;
     a.name = name.trim();
-    _prefs.setString('account', jsonEncode(a.toJson()));
+    final u = _cloudUser;
+    if (u != null) {
+      _cloudUser = AuthUser(uid: u.uid, name: a.name, email: u.email);
+      unawaited(_auth!.updateDisplayName(a.name).catchError((Object _) {}));
+      unawaited(_store!.saveProfile(_cloudUser!).catchError((Object _) {}));
+    } else {
+      _prefs.setString('account', jsonEncode(a.toJson()));
+    }
     notifyListeners();
+  }
+
+  // --------------------------------------------------------- cloud auth
+  /// Each returns null on success or a message to show. Only call when [cloudEnabled].
+  Future<String?> cloudSignUp(String name, String email, String password) async {
+    final r = await _auth!.signUp(name, email, password);
+    return _finishCloud(r);
+  }
+
+  Future<String?> cloudLogIn(String email, String password) async {
+    final r = await _auth!.logIn(email, password);
+    return _finishCloud(r);
+  }
+
+  Future<String?> cloudGoogleSignIn() async {
+    final r = await _auth!.signInWithGoogle();
+    return _finishCloud(r);
+  }
+
+  Future<String?> sendPasswordReset(String email) => _auth!.sendPasswordReset(email);
+
+  Future<String?> _finishCloud(AuthResult r) async {
+    final u = r.user;
+    if (u == null) return r.error ?? 'Could not sign in.';
+    _cloudUser = u;
+    _account = UserAccount(name: u.name, email: u.email, password: '');
+    loggedIn = true;
+    tab = 0;
+    _prefs.setString('authMode', 'cloud');
+    _prefs.setBool('loggedIn', true);
+    notifyListeners();
+    try {
+      await _store!.saveProfile(u);
+    } catch (_) {
+      // Profile will be written on the next successful sync.
+    }
+    await _syncFromCloud();
+    return null;
+  }
+
+  // ---------------------------------------------------------- cloud sync
+  /// Merges what is stored in the cloud with what is on this device, then uploads the result.
+  /// Records are matched by id; a record counts as saved if it is saved on either side.
+  Future<void> _syncFromCloud() async {
+    final u = _cloudUser;
+    final store = _store;
+    if (u == null || store == null) return;
+    try {
+      final data = await store.loadData(u.uid);
+      if (_cloudUser?.uid != u.uid) return; // user changed while loading
+      if (data != null) {
+        final cloudSaved = (data['savedListings'] as List?)?.whereType<String>() ?? const <String>[];
+        savedListings.addAll(cloudSaved);
+        final byId = {for (final r in history) r.id: r};
+        for (final raw in (data['history'] as List?) ?? const []) {
+          try {
+            final rec = ValuationRecord.fromJson(Map<String, dynamic>.from(raw as Map));
+            final mine = byId[rec.id];
+            if (mine == null) {
+              byId[rec.id] = rec;
+            } else if (rec.saved) {
+              mine.saved = true;
+            }
+          } catch (_) {}
+        }
+        final merged = byId.values.toList()..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+        history
+          ..clear()
+          ..addAll(merged.take(50));
+        _prefs.setStringList('savedListings', savedListings.toList());
+        _persistLocalHistory();
+        notifyListeners();
+      }
+      await _pushNow();
+    } catch (_) {
+      // Offline or rules not published yet: local data stays, next change retries.
+    }
+  }
+
+  Future<void> _pushNow() async {
+    final u = _cloudUser;
+    final store = _store;
+    if (u == null || store == null) return;
+    await store.saveData(u.uid, {
+      'savedListings': savedListings.toList(),
+      'history': history.map((r) => r.toJson()).toList(),
+    });
+  }
+
+  void _pushCloud() {
+    if (_cloudUser == null) return;
+    unawaited(_pushNow().catchError((Object _) {}));
   }
 
   // ------------------------------------------------------------ settings
@@ -148,6 +286,7 @@ class AppState extends ChangeNotifier {
   void toggleSaved(String listingId) {
     if (!savedListings.remove(listingId)) savedListings.add(listingId);
     _prefs.setStringList('savedListings', savedListings.toList());
+    _pushCloud();
     notifyListeners();
   }
 
@@ -187,7 +326,12 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void _persistHistory() {
+  void _persistLocalHistory() {
     _prefs.setStringList('history', history.map((r) => jsonEncode(r.toJson())).toList());
+  }
+
+  void _persistHistory() {
+    _persistLocalHistory();
+    _pushCloud();
   }
 }

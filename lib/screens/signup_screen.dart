@@ -19,6 +19,7 @@ class _SignupScreenState extends State<SignupScreen> {
   final _pass = TextEditingController();
   final _confirm = TextEditingController();
   bool _hide = true;
+  bool _busy = false;
 
   @override
   void dispose() {
@@ -29,9 +30,22 @@ class _SignupScreenState extends State<SignupScreen> {
     super.dispose();
   }
 
-  void _submit() {
-    if (!_form.currentState!.validate()) return;
-    context.read<AppState>().signUp(_name.text, _email.text, _pass.text);
+  Future<void> _submit() async {
+    if (_busy || !_form.currentState!.validate()) return;
+    final state = context.read<AppState>();
+    setState(() => _busy = true);
+    final String? err;
+    if (state.cloudEnabled) {
+      err = await state.cloudSignUp(_name.text, _email.text, _pass.text);
+    } else {
+      err = state.signUp(_name.text, _email.text, _pass.text);
+    }
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (err != null) {
+      toast(context, err);
+      return;
+    }
     Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const MainShell()), (r) => false);
   }
 
@@ -94,7 +108,7 @@ class _SignupScreenState extends State<SignupScreen> {
                   action: TextInputAction.done,
                 ),
                 const SizedBox(height: 24),
-                PrimaryButton(label: 'Create Account', onPressed: _submit),
+                PrimaryButton(label: _busy ? 'Please wait...' : 'Create Account', onPressed: _submit),
                 const SizedBox(height: 24),
                 Center(
                   child: GestureDetector(
