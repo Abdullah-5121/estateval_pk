@@ -18,6 +18,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _email = TextEditingController();
   final _pass = TextEditingController();
   bool _hide = true;
+  bool _busy = false;
 
   @override
   void dispose() {
@@ -26,9 +27,45 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  void _submit() {
-    if (!_form.currentState!.validate()) return;
-    final err = context.read<AppState>().logIn(_email.text, _pass.text);
+  Future<void> _submit() async {
+    if (_busy || !_form.currentState!.validate()) return;
+    final state = context.read<AppState>();
+    setState(() => _busy = true);
+    final err = state.cloudEnabled
+        ? await state.cloudLogIn(_email.text, _pass.text)
+        : state.logIn(_email.text, _pass.text);
+    await _done(err);
+  }
+
+  Future<void> _google() async {
+    if (_busy) return;
+    final state = context.read<AppState>();
+    if (!state.cloudEnabled) {
+      toast(context, 'Google sign-in needs Firebase - see docs/FIREBASE_SETUP.md');
+      return;
+    }
+    setState(() => _busy = true);
+    await _done(await state.cloudGoogleSignIn());
+  }
+
+  Future<void> _forgot() async {
+    final state = context.read<AppState>();
+    if (!state.cloudEnabled) {
+      toast(context, 'Password reset needs Firebase - see docs/FIREBASE_SETUP.md');
+      return;
+    }
+    if (Validators.email(_email.text) != null) {
+      toast(context, 'Type your email above first');
+      return;
+    }
+    final err = await state.sendPasswordReset(_email.text);
+    if (!mounted) return;
+    toast(context, err ?? 'Password reset email sent. Check your inbox.');
+  }
+
+  Future<void> _done(String? err) async {
+    if (!mounted) return;
+    setState(() => _busy = false);
     if (err != null) {
       toast(context, err);
       return;
@@ -77,12 +114,12 @@ class _LoginScreenState extends State<LoginScreen> {
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton(
-                    onPressed: () => toast(context, 'Password reset needs a backend - coming soon'),
+                    onPressed: _forgot,
                     child: Text('Forgot password?', style: ts(13, w: FontWeight.w600, color: AppColors.primary)),
                   ),
                 ),
                 const SizedBox(height: 4),
-                PrimaryButton(label: 'Log In', onPressed: _submit),
+                PrimaryButton(label: _busy ? 'Please wait...' : 'Log In', onPressed: _submit),
                 const SizedBox(height: 20),
                 Row(children: [
                   Expanded(child: Divider(color: context.line)),
@@ -98,7 +135,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   outlined: true,
                   color: context.textColor,
                   icon: Icons.login_rounded,
-                  onPressed: () => toast(context, 'Google sign-in will arrive with Firebase Auth'),
+                  onPressed: _google,
                 ),
                 const SizedBox(height: 28),
                 Center(
