@@ -27,7 +27,11 @@ class MockPricePredictor implements PricePredictor {
   String get name => 'Placeholder estimator (demo)';
 
   @override
-  Future<PredictionResult> predict(PropertyInput i) async {
+  Future<PredictionResult> predict(PropertyInput i) async => estimate(i);
+
+  /// Same estimate without waiting. The Home listings use this so each card gets its
+  /// Fair / Below / Above badge instantly and without calling the model server.
+  PredictionResult estimate(PropertyInput i) {
     final rate = kAreaRate[i.city]?[i.area] ?? 2000000.0;
     final typeF = kTypeFactor[i.type] ?? 1.0;
     final marla = i.marla;

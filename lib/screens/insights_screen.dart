@@ -6,6 +6,7 @@ import '../core/format.dart';
 import '../core/theme.dart';
 import '../data/constants.dart';
 import '../widgets/common.dart';
+import '../widgets/glass.dart';
 import 'compare_screen.dart';
 
 class InsightsScreen extends StatefulWidget {
@@ -41,7 +42,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
 
     return SafeArea(
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+        padding: const EdgeInsets.fromLTRB(24, 12, 24, kNavSpace + 16),
         children: [
           Text('Market Insights', style: ts(26, w: FontWeight.w700)),
           const SizedBox(height: 14),

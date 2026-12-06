@@ -4,9 +4,11 @@ import 'package:provider/provider.dart';
 
 import '../core/format.dart';
 import '../core/theme.dart';
+import '../widgets/glass.dart';
 import '../models/valuation.dart';
 import '../state/app_state.dart';
 import '../widgets/common.dart';
+import '../widgets/fx.dart';
 import 'compare_screen.dart';
 
 class ResultScreen extends StatelessWidget {
@@ -32,7 +34,7 @@ class ResultScreen extends StatelessWidget {
     final pct = r.vsAreaPct;
     final higher = pct >= 0;
 
-    return Scaffold(
+    return GlassScaffold(
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
@@ -64,7 +66,9 @@ class ResultScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 14),
-              AppCard(
+              FadeSlideIn(
+                delay: stagger(1),
+                child: AppCard(
                 gradient: AppColors.hero,
                 radius: 24,
                 shadow: true,
@@ -77,7 +81,11 @@ class ResultScreen extends StatelessWidget {
                       const SizedBox(height: 6),
                       FittedBox(
                         fit: BoxFit.scaleDown,
-                        child: Text(formatPkrLong(r.price), style: ts(34, w: FontWeight.w700, color: Colors.white)),
+                        child: CountUp(
+                          value: r.price,
+                          duration: const Duration(milliseconds: 1400),
+                          builder: (_, v) => Text(formatPkrLong(v), style: ts(34, w: FontWeight.w800, color: Colors.white)),
+                        ),
                       ),
                       const SizedBox(height: 18),
                       Row(
@@ -90,16 +98,22 @@ class ResultScreen extends StatelessWidget {
                       const SizedBox(height: 6),
                       ClipRRect(
                         borderRadius: BorderRadius.circular(4),
-                        child: LinearProgressIndicator(
-                          value: r.confidence.clamp(0.0, 1.0),
-                          minHeight: 8,
-                          backgroundColor: Colors.white.withOpacity(0.2),
-                          valueColor: const AlwaysStoppedAnimation(AppColors.accent),
+                        child: TweenAnimationBuilder<double>(
+                          tween: Tween(begin: 0, end: r.confidence.clamp(0.0, 1.0)),
+                          duration: const Duration(milliseconds: 1200),
+                          curve: Curves.easeOutCubic,
+                          builder: (_, v, __) => LinearProgressIndicator(
+                            value: v,
+                            minHeight: 8,
+                            backgroundColor: Colors.white.withValues(alpha: 0.2),
+                            valueColor: const AlwaysStoppedAnimation(AppColors.accent),
+                          ),
                         ),
                       ),
                     ],
                   ),
                 ),
+              ),
               ),
               const SizedBox(height: 14),
               AppCard(
@@ -163,7 +177,7 @@ class ResultScreen extends StatelessWidget {
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          'Demo estimate - the real ML model is not connected yet, so numbers are illustrative only.',
+                          'Offline estimate - the model server could not be reached, so this uses the built-in area-rate formula. Try again when online.',
                           style: ts(12, height: 1.4),
                         ),
                       ),

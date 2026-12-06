@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../core/theme.dart';
 import '../state/app_state.dart';
+import '../widgets/glass.dart';
 import 'home_screen.dart';
 import 'insights_screen.dart';
 import 'profile_screen.dart';
@@ -14,7 +16,8 @@ class MainShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tab = context.select<AppState, int>((s) => s.tab);
-    return Scaffold(
+    return GlassScaffold(
+      extendBody: true,
       body: IndexedStack(
         index: tab,
         children: const [HomeScreen(), ValuationFormScreen(), InsightsScreen(), ProfileScreen()],
@@ -24,6 +27,7 @@ class MainShell extends StatelessWidget {
   }
 }
 
+/// Floating glass pill. The selected item grows a gradient capsule with its label.
 class _BottomNav extends StatelessWidget {
   const _BottomNav({required this.index, required this.onTap});
   final int index;
@@ -38,47 +42,62 @@ class _BottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: context.surface,
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.08), blurRadius: 16, offset: const Offset(0, -4))],
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+        child: GlassPanel(
+          radius: 32,
+          sigma: 22,
+          padding: const EdgeInsets.all(6),
           child: Row(
             children: [
               for (var i = 0; i < _items.length; i++)
                 Expanded(
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(16),
-                    onTap: () => onTap(i),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
+                  flex: i == index ? 5 : 3,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      if (i != index) HapticFeedback.selectionClick();
+                      onTap(i);
+                    },
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 320),
+                      curve: Curves.easeOutCubic,
+                      height: 50,
+                      decoration: BoxDecoration(
+                        gradient: i == index ? AppColors.brand : null,
+                        borderRadius: BorderRadius.circular(26),
+                        boxShadow: i == index
+                            ? [BoxShadow(color: AppColors.primary.withValues(alpha: 0.35), blurRadius: 14, offset: const Offset(0, 5))]
+                            : null,
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          AnimatedContainer(
-                            duration: const Duration(milliseconds: 220),
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: i == index ? context.softFill : Colors.transparent,
-                              borderRadius: BorderRadius.circular(16),
-                            ),
+                          AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 200),
+                            transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
                             child: Icon(
                               i == index ? _items[i].$2 : _items[i].$1,
+                              key: ValueKey(i == index),
                               size: 24,
-                              color: i == index ? AppColors.primary : context.muted,
+                              color: i == index ? Colors.white : context.muted,
                             ),
                           ),
-                          const SizedBox(height: 2),
-                          Text(
-                            _items[i].$3,
-                            style: ts(11,
-                                w: i == index ? FontWeight.w600 : FontWeight.w500,
-                                color: i == index ? AppColors.primary : context.muted),
-                          ),
+                          if (i == index)
+                            Flexible(
+                              child: Padding(
+                                padding: const EdgeInsets.only(left: 6),
+                                child: Text(
+                                  _items[i].$3,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.fade,
+                                  softWrap: false,
+                                  style: ts(13, w: FontWeight.w700, color: Colors.white),
+                                ),
+                              ),
+                            ),
                         ],
                       ),
                     ),

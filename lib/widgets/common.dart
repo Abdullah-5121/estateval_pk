@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/theme.dart';
+import 'fx.dart';
+import 'glass.dart';
 
 void toast(BuildContext context, String message) {
   ScaffoldMessenger.of(context)
@@ -47,25 +49,17 @@ class AppCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final deco = BoxDecoration(
-      color: gradient == null ? (color ?? context.surface) : null,
-      gradient: gradient,
-      borderRadius: BorderRadius.circular(radius),
-      border: gradient == null ? Border.all(color: context.line) : null,
-      boxShadow: shadow
-          ? [BoxShadow(color: Colors.black.withOpacity(0.08), blurRadius: 16, offset: const Offset(0, 4))]
-          : null,
-    );
-    final content = Padding(padding: padding, child: child);
-    return Container(
-      decoration: deco,
-      child: onTap == null
-          ? content
-          : Material(
-              color: Colors.transparent,
-              child: InkWell(borderRadius: BorderRadius.circular(radius), onTap: onTap, child: content),
-            ),
-    );
+    final deco = gradient != null
+        ? BoxDecoration(
+            gradient: gradient,
+            borderRadius: BorderRadius.circular(radius),
+            boxShadow: shadow
+                ? [BoxShadow(color: AppColors.primary.withValues(alpha: 0.32), blurRadius: 26, offset: const Offset(0, 10))]
+                : null,
+          )
+        : glassDecoration(context, radius: radius, shadow: shadow, fill: color);
+    final content = Container(decoration: deco, padding: padding, child: child);
+    return onTap == null ? content : Pressable(onTap: onTap, scale: 0.98, child: content);
   }
 }
 
@@ -78,6 +72,7 @@ class PrimaryButton extends StatelessWidget {
     this.outlined = false,
     this.color,
     this.icon,
+    this.leading,
   });
 
   final String label;
@@ -85,33 +80,43 @@ class PrimaryButton extends StatelessWidget {
   final bool outlined;
   final Color? color;
   final IconData? icon;
+  final Widget? leading; // custom icon (e.g. the Google G); wins over [icon]
 
   @override
   Widget build(BuildContext context) {
     final c = color ?? AppColors.primary;
-    final child = Row(
+    final disabled = onPressed == null;
+    final fg = outlined ? c : Colors.white;
+    final content = Row(
+      mainAxisAlignment: MainAxisAlignment.center,
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (icon != null) ...[Icon(icon, size: 20), const SizedBox(width: 8)],
-        Flexible(child: Text(label, style: ts(16, w: FontWeight.w600), overflow: TextOverflow.ellipsis)),
+        if (leading != null) ...[leading!, const SizedBox(width: 10)]
+        else if (icon != null) ...[Icon(icon, size: 20, color: fg), const SizedBox(width: 8)],
+        Flexible(child: Text(label, style: ts(16, w: FontWeight.w600, color: fg), overflow: TextOverflow.ellipsis)),
       ],
     );
-    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(16));
-    return SizedBox(
-      height: 54,
-      width: double.infinity,
-      child: outlined
-          ? OutlinedButton(
-              style: OutlinedButton.styleFrom(foregroundColor: c, side: BorderSide(color: c, width: 1.5), shape: shape),
-              onPressed: onPressed,
-              child: child,
-            )
-          : ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                  backgroundColor: c, foregroundColor: Colors.white, elevation: 0, shape: shape),
-              onPressed: onPressed,
-              child: child,
-            ),
+    final radius = BorderRadius.circular(16);
+    final decoration = outlined
+        ? BoxDecoration(
+            color: context.surface,
+            borderRadius: radius,
+            border: Border.all(color: c.withValues(alpha: 0.7), width: 1.4),
+          )
+        : BoxDecoration(
+            gradient: color == null
+                ? AppColors.brand
+                : LinearGradient(colors: [c, Color.lerp(c, Colors.black, 0.18)!]),
+            borderRadius: radius,
+            boxShadow: [BoxShadow(color: c.withValues(alpha: 0.35), blurRadius: 18, offset: const Offset(0, 8))],
+          );
+    return Opacity(
+      opacity: disabled ? 0.5 : 1,
+      child: Pressable(
+        onTap: onPressed,
+        scale: 0.96,
+        child: Container(height: 54, width: double.infinity, decoration: decoration, alignment: Alignment.center, child: content),
+      ),
     );
   }
 }
@@ -135,17 +140,18 @@ class CircleIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: background ?? context.surface,
-      shape: CircleBorder(side: bordered ? BorderSide(color: context.line) : BorderSide.none),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: onTap,
-        child: SizedBox(
-          width: size,
-          height: size,
-          child: Icon(icon, size: size * 0.48, color: foreground ?? context.textColor),
+    return Pressable(
+      onTap: onTap,
+      scale: 0.9,
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: background ?? context.surface,
+          border: bordered ? Border.all(color: context.glassBorder) : null,
         ),
+        child: Icon(icon, size: size * 0.48, color: foreground ?? context.textColor),
       ),
     );
   }
@@ -176,11 +182,34 @@ class BrandMark extends StatelessWidget {
   const BrandMark({super.key, this.size = 56});
   final double size;
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => SizedBox(
         width: size,
         height: size,
-        decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.primary),
-        child: Icon(Icons.home_work_rounded, color: Colors.white, size: size * 0.5),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Container(
+              width: size,
+              height: size,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(size * 0.3),
+                gradient: AppColors.brand,
+                boxShadow: [BoxShadow(color: AppColors.primary.withValues(alpha: 0.4), blurRadius: size * 0.4, offset: Offset(0, size * 0.14))],
+              ),
+              child: Icon(Icons.home_rounded, color: Colors.white, size: size * 0.56),
+            ),
+            Positioned(
+              right: -size * 0.1,
+              top: -size * 0.1,
+              child: Container(
+                width: size * 0.36,
+                height: size * 0.36,
+                decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.accent),
+                child: Icon(Icons.trending_up_rounded, color: AppColors.primaryDark, size: size * 0.22),
+              ),
+            ),
+          ],
+        ),
       );
 }
 
@@ -412,18 +441,23 @@ class PillChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return Pressable(
       onTap: onTap,
+      scale: 0.94,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        duration: const Duration(milliseconds: 240),
+        curve: Curves.easeOutCubic,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
         decoration: BoxDecoration(
-          color: selected ? AppColors.primary : context.surface,
+          gradient: selected ? AppColors.brand : null,
+          color: selected ? null : context.surface,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: selected ? AppColors.primary : context.line),
+          border: Border.all(color: selected ? Colors.transparent : context.glassBorder),
+          boxShadow: selected
+              ? [BoxShadow(color: AppColors.primary.withValues(alpha: 0.30), blurRadius: 12, offset: const Offset(0, 4))]
+              : null,
         ),
-        child: Text(label,
-            style: ts(13, w: FontWeight.w500, color: selected ? Colors.white : context.textColor)),
+        child: Text(label, style: ts(13, w: FontWeight.w600, color: selected ? Colors.white : context.textColor)),
       ),
     );
   }
@@ -492,11 +526,13 @@ class EmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 80,
-              height: 80,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: context.softFill),
-              child: Icon(icon, size: 36, color: AppColors.primary),
+            Floating(
+              child: Container(
+                width: 84,
+                height: 84,
+                decoration: BoxDecoration(shape: BoxShape.circle, color: context.softFill),
+                child: Icon(icon, size: 38, color: AppColors.primary),
+              ),
             ),
             const SizedBox(height: 16),
             Text(title, style: ts(18, w: FontWeight.w700), textAlign: TextAlign.center),
@@ -523,8 +559,8 @@ Future<bool> confirmDialog(
   final r = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
-      backgroundColor: ctx.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      backgroundColor: ctx.solid,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       title: Text(title, style: ts(18, w: FontWeight.w700)),
       content: Text(message, style: ts(14, color: ctx.muted)),
       actions: [

@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 
 import '../core/theme.dart';
 import '../state/app_state.dart';
+import '../widgets/common.dart';
+import '../widgets/fx.dart';
 import 'login_screen.dart';
 import 'main_shell.dart';
 import 'onboarding_screen.dart';
@@ -27,11 +29,7 @@ class _SplashScreenState extends State<SplashScreen> {
     final Widget next = !s.onboardingSeen
         ? const OnboardingScreen()
         : (s.loggedIn ? const MainShell() : const LoginScreen());
-    Navigator.of(context).pushReplacement(PageRouteBuilder(
-      pageBuilder: (_, __, ___) => next,
-      transitionsBuilder: (_, a, __, c) => FadeTransition(opacity: a, child: c),
-      transitionDuration: const Duration(milliseconds: 500),
-    ));
+    Navigator.of(context).pushReplacement(fadeRoute(next));
   }
 
   @override
@@ -49,7 +47,18 @@ class _SplashScreenState extends State<SplashScreen> {
               colors: [Color(0xFF12967D), Color(0xFF04191A)],
             ),
           ),
-          child: SafeArea(
+          child: Stack(children: [
+          Positioned(
+            top: -90,
+            right: -70,
+            child: Pulse(child: Container(width: 260, height: 260, decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.accent.withValues(alpha: 0.16)))),
+          ),
+          Positioned(
+            bottom: -110,
+            left: -80,
+            child: Pulse(child: Container(width: 300, height: 300, decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.violet.withValues(alpha: 0.18)))),
+          ),
+          SafeArea(
             child: Column(
               children: [
                 const Spacer(),
@@ -61,12 +70,7 @@ class _SplashScreenState extends State<SplashScreen> {
                       Opacity(opacity: v.clamp(0.0, 1.0), child: Transform.scale(scale: v, child: child)),
                   child: Column(
                     children: [
-                      Container(
-                        width: 104,
-                        height: 104,
-                        decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withOpacity(0.15)),
-                        child: const Icon(Icons.home_work_rounded, size: 50, color: Colors.white),
-                      ),
+                      const Floating(child: BrandMark(size: 108)),
                       const SizedBox(height: 20),
                       Text('EstateVal PK', style: ts(34, w: FontWeight.w700, color: Colors.white)),
                       const SizedBox(height: 8),
@@ -83,6 +87,7 @@ class _SplashScreenState extends State<SplashScreen> {
               ],
             ),
           ),
+          ]),
         ),
       ),
     );

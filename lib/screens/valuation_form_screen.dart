@@ -7,6 +7,7 @@ import '../data/constants.dart';
 import '../models/property.dart';
 import '../state/app_state.dart';
 import '../widgets/common.dart';
+import '../widgets/glass.dart';
 import 'predicting_screen.dart';
 
 class ValuationFormScreen extends StatefulWidget {
@@ -67,7 +68,7 @@ class _ValuationFormScreenState extends State<ValuationFormScreen> {
       child: GestureDetector(
         onTap: () => FocusScope.of(context).unfocus(),
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+          padding: const EdgeInsets.fromLTRB(24, 12, 24, kNavSpace + 16),
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

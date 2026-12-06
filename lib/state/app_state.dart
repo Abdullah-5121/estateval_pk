@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -45,7 +46,14 @@ class AppState extends ChangeNotifier {
 
   /// The single model entry point - swap MockPricePredictor for your real model.
   final PricePredictor predictor;
-  final Map<String, Future<PredictionResult>> _estimates = {};
+  final Map<String, PredictionResult> _estimates = {};
+  final MockPricePredictor _local = MockPricePredictor();
+
+  // ------------------------------------------------------- profile photo
+  /// Profile picture, stored as a small JPEG (base64) in this device and in Firestore.
+  String? _photoB64;
+  Uint8List? photoBytes;
+
 
   bool onboardingSeen = false;
   bool loggedIn = false;
@@ -97,6 +105,7 @@ class AppState extends ChangeNotifier {
         history.add(ValuationRecord.fromJson(jsonDecode(s) as Map<String, dynamic>));
       } catch (_) {}
     }
+    _loadPhoto(_prefs.getString('photo'));
     if (_cloudUser != null) unawaited(_syncFromCloud());
   }
 
@@ -142,6 +151,9 @@ class AppState extends ChangeNotifier {
       _prefs.remove('authMode');
       _prefs.remove('history');
       _prefs.remove('savedListings');
+      _prefs.remove('photo');
+      _photoB64 = null;
+      photoBytes = null;
     }
     loggedIn = false;
     tab = 0;
@@ -233,6 +245,11 @@ class AppState extends ChangeNotifier {
           ..addAll(merged.take(50));
         _prefs.setStringList('savedListings', savedListings.toList());
         _persistLocalHistory();
+        final cloudPhoto = data['photoB64'];
+        if (cloudPhoto is String && cloudPhoto.isNotEmpty) {
+          _loadPhoto(cloudPhoto);
+          _prefs.setString('photo', cloudPhoto);
+        }
         notifyListeners();
       }
       await _pushNow();
@@ -248,6 +265,7 @@ class AppState extends ChangeNotifier {
     await store.saveData(u.uid, {
       'savedListings': savedListings.toList(),
       'history': history.map((r) => r.toJson()).toList(),
+      'photoB64': _photoB64 ?? '',
     });
   }
 
@@ -291,7 +309,47 @@ class AppState extends ChangeNotifier {
   }
 
   /// Model estimate for a listing (cached per listing).
-  Future<PredictionResult> estimateFor(Listing l) => _estimates.putIfAbsent(l.id, () => predictor.predict(l.toInput()));
+  /// Instant local estimate for a listing (same fair-price table the model is trained on).
+  PredictionResult localEstimate(Listing l) => _estimates.putIfAbsent(l.id, () => _local.estimate(l.toInput()));
+
+  Future<PredictionResult> estimateFor(Listing l) async => localEstimate(l);
+
+  // ------------------------------------------------------- profile photo api
+  /// [jpegBytes] must already be small (the picker resizes to 480 px). Returns an error text or null.
+  Future<String?> setProfilePhoto(Uint8List jpegBytes) async {
+    if (jpegBytes.length > 300 * 1024) return 'That picture is too large. Try another one.';
+    _photoB64 = base64Encode(jpegBytes);
+    photoBytes = jpegBytes;
+    await _prefs.setString('photo', _photoB64!);
+    notifyListeners();
+    return _pushPhoto();
+  }
+
+  Future<String?> removeProfilePhoto() async {
+    _photoB64 = null;
+    photoBytes = null;
+    await _prefs.remove('photo');
+    notifyListeners();
+    return _pushPhoto();
+  }
+
+  Future<String?> _pushPhoto() async {
+    if (_cloudUser == null) return null;
+    try {
+      await _pushNow();
+      return null;
+    } catch (_) {
+      return 'Saved on this phone. It will upload when you are online.';
+    }
+  }
+
+  void _loadPhoto(String? b64) {
+    if (b64 == null || b64.isEmpty) return;
+    try {
+      photoBytes = base64Decode(b64);
+      _photoB64 = b64;
+    } catch (_) {}
+  }
 
   // ------------------------------------------------------------- history
   ValuationRecord addValuation(PropertyInput input, PredictionResult result) {
