@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/theme.dart';
+import '../widgets/glass.dart';
 import '../models/property.dart';
 import '../state/app_state.dart';
 import '../widgets/common.dart';
@@ -65,7 +66,7 @@ class _PredictingScreenState extends State<PredictingScreen> with SingleTickerPr
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return GlassScaffold(
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(24),

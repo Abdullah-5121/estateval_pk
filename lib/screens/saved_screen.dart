@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../widgets/fx.dart';
+import '../widgets/glass.dart';
 import '../data/sample_listings.dart';
 import '../state/app_state.dart';
 import '../widgets/common.dart';
@@ -38,8 +40,8 @@ class _SavedScreenState extends State<SavedScreen> {
                     padding: const EdgeInsets.only(bottom: 14),
                     child: PropertyCard(
                       listing: l,
-                      onTap: () => Navigator.of(context)
-                          .push(MaterialPageRoute(builder: (_) => PropertyDetailScreen(listing: l))),
+                      heroTag: 'saved-${l.id}',
+                      onTap: () => Navigator.of(context).push(slideUpRoute(PropertyDetailScreen(listing: l, heroTag: 'saved-${l.id}'))),
                     ),
                   ),
               ],
@@ -66,7 +68,7 @@ class _SavedScreenState extends State<SavedScreen> {
             );
     }
 
-    return Scaffold(
+    return GlassScaffold(
       body: SafeArea(
         child: Column(
           children: [

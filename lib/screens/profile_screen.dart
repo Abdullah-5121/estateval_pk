@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../core/theme.dart';
 import '../state/app_state.dart';
+import '../widgets/avatar.dart';
 import '../widgets/common.dart';
+import '../widgets/fx.dart';
+import '../widgets/glass.dart';
 import 'history_screen.dart';
 import 'saved_screen.dart';
 import 'settings_screen.dart';
@@ -17,7 +21,7 @@ class ProfileScreen extends StatelessWidget {
     final name = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: ctx.surface,
+        backgroundColor: ctx.solid,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text('Edit name', style: ts(18, w: FontWeight.w700)),
         content: AppTextField(controller: ctrl, hint: 'Your name'),
@@ -32,6 +36,59 @@ class ProfileScreen extends StatelessWidget {
     );
     ctrl.dispose();
     if (name != null) app.updateName(name);
+  }
+
+  Future<void> _pickPhoto(BuildContext context, ImageSource source) async {
+    final app = context.read<AppState>();
+    try {
+      final f = await ImagePicker().pickImage(source: source, maxWidth: 480, maxHeight: 480, imageQuality: 75);
+      if (f == null) return;
+      final err = await app.setProfilePhoto(await f.readAsBytes());
+      if (context.mounted) toast(context, err ?? 'Profile photo updated');
+    } catch (_) {
+      if (context.mounted) toast(context, 'Could not open the photo picker');
+    }
+  }
+
+  void _photoSheet(BuildContext context) {
+    final app = context.read<AppState>();
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 20, 24, 20),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Profile photo', style: ts(18, w: FontWeight.w700)),
+            const SizedBox(height: 14),
+            ListTile(
+              leading: const Icon(Icons.photo_camera_rounded, color: AppColors.primary),
+              title: Text('Take a photo', style: ts(15, w: FontWeight.w600)),
+              onTap: () {
+                Navigator.pop(ctx);
+                _pickPhoto(context, ImageSource.camera);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_rounded, color: AppColors.primary),
+              title: Text('Choose from gallery', style: ts(15, w: FontWeight.w600)),
+              onTap: () {
+                Navigator.pop(ctx);
+                _pickPhoto(context, ImageSource.gallery);
+              },
+            ),
+            if (app.photoBytes != null)
+              ListTile(
+                leading: const Icon(Icons.delete_outline_rounded, color: AppColors.danger),
+                title: Text('Remove photo', style: ts(15, w: FontWeight.w600, color: AppColors.danger)),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  app.removeProfilePhoto();
+                },
+              ),
+          ]),
+        ),
+      ),
+    );
   }
 
   void _help(BuildContext context) {
@@ -100,19 +157,32 @@ class ProfileScreen extends StatelessWidget {
 
     return SafeArea(
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+        padding: const EdgeInsets.fromLTRB(24, 12, 24, kNavSpace + 16),
         children: [
           Center(
             child: GestureDetector(
               onTap: () => _editName(context),
               child: Column(
                 children: [
-                  Container(
-                    width: 88,
-                    height: 88,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(shape: BoxShape.circle, color: context.softFill),
-                    child: Text(app.initials, style: ts(30, w: FontWeight.w700, color: AppColors.primary)),
+                  Pressable(
+                    onTap: () => _photoSheet(context),
+                    child: Stack(clipBehavior: Clip.none, children: [
+                      const UserAvatar(size: 96),
+                      Positioned(
+                        right: -2,
+                        bottom: -2,
+                        child: Container(
+                          width: 34,
+                          height: 34,
+                          decoration: BoxDecoration(
+                            gradient: AppColors.brand,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: context.solid, width: 3),
+                          ),
+                          child: const Icon(Icons.photo_camera_rounded, size: 16, color: Colors.white),
+                        ),
+                      ),
+                    ]),
                   ),
                   const SizedBox(height: 12),
                   Row(

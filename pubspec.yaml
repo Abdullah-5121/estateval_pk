@@ -18,6 +18,7 @@ dependencies:
   firebase_auth: ^7.1.0
   cloud_firestore: ^7.2.0
   google_sign_in: ^7.2.0
+  image_picker: ^1.1.2 
 
 dev_dependencies:
   flutter_test:
@@ -32,5 +33,5 @@ flutter_launcher_icons:
   android: true
   ios: true
   image_path: "assets/icon/app_icon.png"
-  adaptive_icon_background: "#0E7C66"
+  adaptive_icon_background: "#1B9BC4" 
   adaptive_icon_foreground: "assets/icon/app_icon_foreground.png"

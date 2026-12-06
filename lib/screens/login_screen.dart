@@ -3,7 +3,11 @@ import 'package:provider/provider.dart';
 
 import '../core/theme.dart';
 import '../state/app_state.dart';
+import '../widgets/auth_progress.dart';
 import '../widgets/common.dart';
+import '../widgets/fx.dart';
+import '../widgets/glass.dart';
+import '../widgets/google_logo.dart';
 import 'main_shell.dart';
 import 'signup_screen.dart';
 
@@ -19,6 +23,9 @@ class _LoginScreenState extends State<LoginScreen> {
   final _pass = TextEditingController();
   bool _hide = true;
   bool _busy = false;
+  bool _success = false;
+  final _shake = GlobalKey<ShakeState>();
+  List<String> _msgs = const ['Signing you in…'];
 
   @override
   void dispose() {
@@ -30,7 +37,10 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _submit() async {
     if (_busy || !_form.currentState!.validate()) return;
     final state = context.read<AppState>();
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _msgs = const ['Signing you in…', 'Checking your credentials…', 'Syncing your saved homes…'];
+    });
     final err = state.cloudEnabled
         ? await state.cloudLogIn(_email.text, _pass.text)
         : state.logIn(_email.text, _pass.text);
@@ -44,7 +54,10 @@ class _LoginScreenState extends State<LoginScreen> {
       toast(context, 'Google sign-in needs Firebase - see docs/FIREBASE_SETUP.md');
       return;
     }
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _msgs = const ['Opening Google…', 'Verifying your account…', 'Syncing your saved homes…'];
+    });
     await _done(await state.cloudGoogleSignIn());
   }
 
@@ -65,18 +78,23 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _done(String? err) async {
     if (!mounted) return;
-    setState(() => _busy = false);
     if (err != null) {
+      setState(() => _busy = false);
+      _shake.currentState?.shake();
       toast(context, err);
       return;
     }
-    Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const MainShell()), (r) => false);
+    setState(() => _success = true);
+    await Future<void>.delayed(const Duration(milliseconds: 900));
+    if (!mounted) return;
+    Navigator.of(context).pushAndRemoveUntil(fadeRoute(const MainShell()), (r) => false);
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
+    return GlassScaffold(
+      body: Stack(children: [
+        SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
           child: Form(
@@ -84,9 +102,9 @@ class _LoginScreenState extends State<LoginScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const BrandMark(),
-                const SizedBox(height: 20),
-                Text('Welcome back', style: ts(28, w: FontWeight.w700)),
+                const Floating(child: BrandMark(size: 64)),
+                const SizedBox(height: 22),
+                Text('Welcome back', style: ts(30, w: FontWeight.w800)),
                 const SizedBox(height: 4),
                 Text('Log in to value your property', style: ts(14, color: context.muted)),
                 const SizedBox(height: 28),
@@ -119,7 +137,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
                 const SizedBox(height: 4),
-                PrimaryButton(label: _busy ? 'Please wait...' : 'Log In', onPressed: _submit),
+                Shake(key: _shake, child: PrimaryButton(label: 'Log In', onPressed: _busy ? null : _submit)),
                 const SizedBox(height: 20),
                 Row(children: [
                   Expanded(child: Divider(color: context.line)),
@@ -134,8 +152,8 @@ class _LoginScreenState extends State<LoginScreen> {
                   label: 'Continue with Google',
                   outlined: true,
                   color: context.textColor,
-                  icon: Icons.login_rounded,
-                  onPressed: _google,
+                  leading: const GoogleLogo(),
+                  onPressed: _busy ? null : _google,
                 ),
                 const SizedBox(height: 28),
                 Center(
@@ -153,6 +171,8 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ),
       ),
+        if (_busy) Positioned.fill(child: AuthProgress(messages: _msgs, success: _success)),
+      ]),
     );
   }
 }

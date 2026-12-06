@@ -3,7 +3,10 @@ import 'package:provider/provider.dart';
 
 import '../core/theme.dart';
 import '../state/app_state.dart';
+import '../widgets/auth_progress.dart';
 import '../widgets/common.dart';
+import '../widgets/fx.dart';
+import '../widgets/glass.dart';
 import 'main_shell.dart';
 
 class SignupScreen extends StatefulWidget {
@@ -20,6 +23,8 @@ class _SignupScreenState extends State<SignupScreen> {
   final _confirm = TextEditingController();
   bool _hide = true;
   bool _busy = false;
+  bool _success = false;
+  final _shake = GlobalKey<ShakeState>();
 
   @override
   void dispose() {
@@ -41,12 +46,16 @@ class _SignupScreenState extends State<SignupScreen> {
       err = state.signUp(_name.text, _email.text, _pass.text);
     }
     if (!mounted) return;
-    setState(() => _busy = false);
     if (err != null) {
+      setState(() => _busy = false);
+      _shake.currentState?.shake();
       toast(context, err);
       return;
     }
-    Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const MainShell()), (r) => false);
+    setState(() => _success = true);
+    await Future<void>.delayed(const Duration(milliseconds: 900));
+    if (!mounted) return;
+    Navigator.of(context).pushAndRemoveUntil(fadeRoute(const MainShell()), (r) => false);
   }
 
   @override
@@ -55,8 +64,9 @@ class _SignupScreenState extends State<SignupScreen> {
       icon: Icon(_hide ? Icons.visibility_off_outlined : Icons.visibility_outlined, color: context.muted),
       onPressed: () => setState(() => _hide = !_hide),
     );
-    return Scaffold(
-      body: SafeArea(
+    return GlassScaffold(
+      body: Stack(children: [
+        SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
           child: Form(
@@ -66,9 +76,9 @@ class _SignupScreenState extends State<SignupScreen> {
               children: [
                 CircleIconButton(icon: Icons.arrow_back_rounded, onTap: () => Navigator.of(context).maybePop()),
                 const SizedBox(height: 20),
-                const BrandMark(),
+                const Floating(child: BrandMark(size: 60)),
                 const SizedBox(height: 20),
-                Text('Create account', style: ts(28, w: FontWeight.w700)),
+                Text('Create account', style: ts(30, w: FontWeight.w800)),
                 const SizedBox(height: 4),
                 Text('Start valuing properties in minutes', style: ts(14, color: context.muted)),
                 const SizedBox(height: 24),
@@ -108,7 +118,7 @@ class _SignupScreenState extends State<SignupScreen> {
                   action: TextInputAction.done,
                 ),
                 const SizedBox(height: 24),
-                PrimaryButton(label: _busy ? 'Please wait...' : 'Create Account', onPressed: _submit),
+                Shake(key: _shake, child: PrimaryButton(label: 'Create Account', onPressed: _busy ? null : _submit)),
                 const SizedBox(height: 24),
                 Center(
                   child: GestureDetector(
@@ -125,6 +135,15 @@ class _SignupScreenState extends State<SignupScreen> {
           ),
         ),
       ),
+        if (_busy)
+          Positioned.fill(
+            child: AuthProgress(
+              messages: const ['Creating your account…', 'Setting up your profile…', 'Almost there…'],
+              success: _success,
+              successText: 'Account created!',
+            ),
+          ),
+      ]),
     );
   }
 }

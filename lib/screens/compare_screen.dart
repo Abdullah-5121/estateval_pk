@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../core/format.dart';
 import '../core/theme.dart';
+import '../widgets/glass.dart';
 import '../models/valuation.dart';
 import '../state/app_state.dart';
 import '../widgets/common.dart';
@@ -37,7 +38,7 @@ class _CompareScreenState extends State<CompareScreen> {
     final history = context.watch<AppState>().history;
 
     if (history.length < 2) {
-      return Scaffold(
+      return GlassScaffold(
         body: SafeArea(
           child: Column(
             children: [
@@ -61,7 +62,7 @@ class _CompareScreenState extends State<CompareScreen> {
     }
 
     final a = _a, b = _b;
-    return Scaffold(
+    return GlassScaffold(
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),

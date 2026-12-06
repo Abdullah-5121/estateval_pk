@@ -4,15 +4,18 @@ import 'package:provider/provider.dart';
 
 import '../core/format.dart';
 import '../core/theme.dart';
+import '../widgets/glass.dart';
 import '../models/property.dart';
 import '../models/valuation.dart';
 import '../state/app_state.dart';
 import '../widgets/common.dart';
+import '../widgets/fx.dart';
 import '../widgets/property_widgets.dart';
 
 class PropertyDetailScreen extends StatefulWidget {
-  const PropertyDetailScreen({super.key, required this.listing});
+  const PropertyDetailScreen({super.key, required this.listing, this.heroTag});
   final Listing listing;
+  final String? heroTag;
   @override
   State<PropertyDetailScreen> createState() => _PropertyDetailScreenState();
 }
@@ -83,8 +86,7 @@ class _PropertyDetailScreenState extends State<PropertyDetailScreen> {
         ? [(formatSize(l.marla), 'Marla'), (formatSize(l.marla / 20), 'Kanal'), (l.type, 'Type')]
         : [('${l.bedrooms}', 'Bedrooms'), ('${l.bathrooms}', 'Bathrooms'), (formatSize(l.marla), 'Marla')];
 
-    return Scaffold(
-      backgroundColor: context.surface,
+    return GlassScaffold(
       body: Column(
         children: [
           AnnotatedRegion<SystemUiOverlayStyle>(
@@ -97,13 +99,21 @@ class _PropertyDetailScreenState extends State<PropertyDetailScreen> {
                     controller: _ctrl,
                     itemCount: 3,
                     onPageChanged: (i) => setState(() => _page = i),
-                    itemBuilder: (_, i) => ListingImage(listing: l, height: 300, variant: l.imageVariant + i),
+                    itemBuilder: (_, i) {
+                      final img = ListingImage(listing: l, height: 300, variant: l.imageVariant + i);
+                      if (i != 0) return img;
+                      return Hero(
+                        tag: widget.heroTag ?? 'listing-${l.id}',
+                        flightShuttleBuilder: (_, anim, __, ___, ____) => listingHeroShuttle(l, anim),
+                        child: img,
+                      );
+                    },
                   ),
                   Positioned(
                     top: 0,
                     left: 0,
                     right: 0,
-                    child: SafeArea(
+                    child: RouteFade(child: SafeArea(
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
                         child: Row(
@@ -126,13 +136,13 @@ class _PropertyDetailScreenState extends State<PropertyDetailScreen> {
                           ],
                         ),
                       ),
-                    ),
+                    )),
                   ),
                   Positioned(
                     bottom: 14,
                     left: 0,
                     right: 0,
-                    child: Row(
+                    child: RouteFade(child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         for (var i = 0; i < 3; i++)
@@ -147,14 +157,14 @@ class _PropertyDetailScreenState extends State<PropertyDetailScreen> {
                             ),
                           ),
                       ],
-                    ),
+                    )),
                   ),
                 ],
               ),
             ),
           ),
           Expanded(
-            child: SingleChildScrollView(
+            child: RouteFade(child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(24, 20, 24, 20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -162,7 +172,10 @@ class _PropertyDetailScreenState extends State<PropertyDetailScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(formatPkrLong(l.price), style: ts(26, w: FontWeight.w700, color: AppColors.primary)),
+                      CountUp(
+                        value: l.price,
+                        builder: (_, v) => Text(formatPkrLong(v), style: ts(26, w: FontWeight.w800, color: AppColors.primary)),
+                      ),
                       const Tag('For Sale'),
                     ],
                   ),
@@ -182,7 +195,7 @@ class _PropertyDetailScreenState extends State<PropertyDetailScreen> {
                         Expanded(
                           child: Container(
                             padding: const EdgeInsets.symmetric(vertical: 12),
-                            decoration: BoxDecoration(color: context.bg, borderRadius: BorderRadius.circular(14)),
+                            decoration: glassDecoration(context, radius: 16),
                             child: Column(children: [
                               Text(specs[i].$1, style: ts(20, w: FontWeight.w700)),
                               const SizedBox(height: 2),
@@ -197,13 +210,13 @@ class _PropertyDetailScreenState extends State<PropertyDetailScreen> {
                   _MlCard(listing: l),
                 ],
               ),
-            ),
+            )),
           ),
-          Container(
+          RouteFade(child: Container(
             padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
             decoration: BoxDecoration(
-              color: context.surface,
-              boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.08), blurRadius: 16, offset: const Offset(0, -4))],
+              color: context.solid.withValues(alpha: context.isDark ? 0.82 : 0.9),
+              border: Border(top: BorderSide(color: context.glassBorder)),
             ),
             child: SafeArea(
               top: false,
@@ -224,7 +237,7 @@ class _PropertyDetailScreenState extends State<PropertyDetailScreen> {
                 ],
               ),
             ),
-          ),
+          )),
         ],
       ),
     );
