@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "108852819741",
+    "project_id": "estateval-pk",
+    "storage_bucket": "estateval-pk.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:108852819741:android:19fa6c3b59f2d3c09f13f4",
+        "android_client_info": {
+          "package_name": "pk.estateval.estateval_pk"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "108852819741-bvdh15t1tefqd70i01sq9v7lvhsbdnde.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "pk.estateval.estateval_pk",
+            "certificate_hash": "84f084924630daf2d9a54fd72327c53a0d52cfb0"
+          }
+        },
+        {
+          "client_id": "108852819741-ent0v1q0qhklb545b8a6fg016c699gl9.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD9oscIB6ir8b2XZeiPQ8CXUkvrMr4SRBI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "108852819741-ent0v1q0qhklb545b8a6fg016c699gl9.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

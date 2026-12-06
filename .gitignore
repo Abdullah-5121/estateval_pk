@@ -34,7 +34,7 @@ Thumbs.db
 
 # Secrets - never commit these
 .env
-google-services.json
+# google-services.json is committed on purpose (team shares one Firebase project)
 GoogleService-Info.plist
 
 # Python model server
