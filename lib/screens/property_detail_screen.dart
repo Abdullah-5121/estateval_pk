@@ -244,59 +244,118 @@ class _PropertyDetailScreenState extends State<PropertyDetailScreen> {
   }
 }
 
-class _MlCard extends StatelessWidget {
+class _MlCard extends StatefulWidget {
   const _MlCard({required this.listing});
   final Listing listing;
 
   @override
+  State<_MlCard> createState() => _MlCardState();
+}
+
+enum _MlStatus { loading, ready, offline }
+
+class _MlCardState extends State<_MlCard> {
+  _MlStatus _status = _MlStatus.loading;
+  PredictionResult? _est;
+
+  @override
+  void initState() {
+    super.initState();
+    final app = context.read<AppState>();
+    final cached = app.cachedModelEstimate(widget.listing);
+    if (cached != null) {
+      _est = cached;
+      _status = _MlStatus.ready;
+    } else {
+      _load();
+    }
+  }
+
+  Future<void> _load() async {
+    setState(() => _status = _MlStatus.loading);
+    try {
+      final r = await context.read<AppState>().modelEstimateFor(widget.listing);
+      if (!mounted) return;
+      setState(() {
+        _est = r;
+        _status = _MlStatus.ready;
+      });
+    } catch (_) {
+      // Offline, server asleep or any error: no pretend estimate, ask the user to connect.
+      if (mounted) setState(() => _status = _MlStatus.offline);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final listing = widget.listing;
+    final white = Colors.white.withValues(alpha: 0.7);
+    Widget body;
+    switch (_status) {
+      case _MlStatus.loading:
+        body = Row(children: [
+          const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.accent)),
+          const SizedBox(width: 10),
+          Expanded(child: Text('Asking the price model… (first time can take a minute)', style: ts(13, color: AppColors.mint))),
+        ]);
+      case _MlStatus.offline:
+        body = Row(children: [
+          const Icon(Icons.wifi_off_rounded, size: 22, color: AppColors.accent),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Connect to the internet to see the model\'s price estimate',
+                  style: ts(13, w: FontWeight.w600, color: Colors.white)),
+              const SizedBox(height: 2),
+              Text('Once loaded it is saved for offline use.', style: ts(11, color: white)),
+            ]),
+          ),
+          const SizedBox(width: 8),
+          Pressable(
+            onTap: _load,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(12)),
+              child: Text('Retry', style: ts(12, w: FontWeight.w700, color: Colors.white)),
+            ),
+          ),
+        ]);
+      case _MlStatus.ready:
+        final est = _est!;
+        final diff = (listing.price - est.price) / est.price * 100;
+        final note = diff.abs() < 1
+            ? 'in line with the estimate'
+            : 'about ${diff.abs().toStringAsFixed(0)}% ${diff < 0 ? 'below' : 'above'} estimate';
+        body = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(formatPkrLong(est.price), style: ts(22, w: FontWeight.w700, color: Colors.white)),
+            const SizedBox(height: 4),
+            Text('Listed ${formatCompact(listing.price)} · $note', style: ts(12, color: AppColors.mint)),
+            if (est.isPlaceholder) ...[
+              const SizedBox(height: 6),
+              Text('Built-in estimate - this build has no model server address set.', style: ts(11, color: white)),
+            ],
+          ],
+        );
+    }
     return AppCard(
       gradient: AppColors.hero,
       radius: 18,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       child: SizedBox(
         width: double.infinity,
-        child: FutureBuilder<PredictionResult>(
-          future: context.read<AppState>().estimateFor(listing),
-          builder: (context, snap) {
-            Widget body;
-            if (snap.hasError) {
-              body = Text('Estimate unavailable right now', style: ts(13, color: AppColors.mint));
-            } else if (!snap.hasData) {
-              body = Text('Estimating fair price…', style: ts(13, color: AppColors.mint));
-            } else {
-              final est = snap.data!;
-              final diff = (listing.price - est.price) / est.price * 100;
-              final note = diff.abs() < 1
-                  ? 'in line with the estimate'
-                  : 'about ${diff.abs().toStringAsFixed(0)}% ${diff < 0 ? 'below' : 'above'} estimate';
-              body = Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(formatPkrLong(est.price), style: ts(22, w: FontWeight.w700, color: Colors.white)),
-                  const SizedBox(height: 4),
-                  Text('Listed ${formatCompact(listing.price)} · $note', style: ts(12, color: AppColors.mint)),
-                  if (est.isPlaceholder) ...[
-                    const SizedBox(height: 6),
-                    Text('Demo estimate - real model not connected yet',
-                        style: ts(11, color: Colors.white.withOpacity(0.6))),
-                  ],
-                ],
-              );
-            }
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(children: [
-                  const Icon(Icons.auto_awesome_rounded, size: 14, color: AppColors.accent),
-                  const SizedBox(width: 6),
-                  Text('ML FAIR PRICE ESTIMATE', style: ts(11, w: FontWeight.w600, color: AppColors.accent)),
-                ]),
-                const SizedBox(height: 6),
-                body,
-              ],
-            );
-          },
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: [
+              const Icon(Icons.auto_awesome_rounded, size: 14, color: AppColors.accent),
+              const SizedBox(width: 6),
+              Text('ML FAIR PRICE ESTIMATE', style: ts(11, w: FontWeight.w600, color: AppColors.accent)),
+            ]),
+            const SizedBox(height: 8),
+            AnimatedSize(duration: const Duration(milliseconds: 250), alignment: Alignment.topLeft, child: body),
+          ],
         ),
       ),
     );

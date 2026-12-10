@@ -46,9 +46,9 @@ extension AppThemeX on BuildContext {
   Color get bg => isDark ? AppColors.bgDark : AppColors.bgLight;
 
   /// Glass panel fill (translucent). Use [solid] where an opaque colour is needed.
-  Color get surface => isDark ? const Color(0x14FFFFFF) : const Color(0xB8FFFFFF);
+  Color get surface => isDark ? const Color(0x14FFFFFF) : const Color(0x73FFFFFF);
   Color get solid => isDark ? AppColors.surfaceDark : Colors.white;
-  Color get glassBorder => isDark ? const Color(0x26FFFFFF) : const Color(0xE6FFFFFF);
+  Color get glassBorder => isDark ? const Color(0x26FFFFFF) : const Color(0xCCFFFFFF);
   Color get textColor => isDark ? AppColors.textDark : AppColors.textLight;
   Color get muted => isDark ? AppColors.mutedDark : AppColors.mutedLight;
   Color get line => isDark ? AppColors.lineDark : AppColors.lineLight;

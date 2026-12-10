@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../config/app_config.dart';
 import '../models/property.dart';
 import '../models/valuation.dart';
 import '../services/auth_service.dart';
@@ -313,6 +314,48 @@ class AppState extends ChangeNotifier {
   PredictionResult localEstimate(Listing l) => _estimates.putIfAbsent(l.id, () => _local.estimate(l.toInput()));
 
   Future<PredictionResult> estimateFor(Listing l) async => localEstimate(l);
+
+  // ---------------------------------------------------- online model estimates
+  /// Asks the hosted model. When a server is configured, a result that came from the built-in
+  /// fallback formula (isPlaceholder) means the server was not reached, so this throws
+  /// [ModelOfflineException] instead of showing a pretend "model" estimate.
+  Future<PredictionResult> predictOnline(PropertyInput input) async {
+    final r = await predictor.predict(input);
+    if (r.isPlaceholder && AppConfig.hasApi) throw const ModelOfflineException();
+    return r;
+  }
+
+  /// The last model estimate we got for [l] (kept on the device), or null.
+  PredictionResult? cachedModelEstimate(Listing l) {
+    _loadMlCache();
+    return _mlCache[l.id];
+  }
+
+  /// Model estimate for a listing: from the device cache if we have one, else from the server
+  /// (and then cached for offline use). Throws [ModelOfflineException] when it cannot be reached.
+  Future<PredictionResult> modelEstimateFor(Listing l, {bool force = false}) async {
+    final hit = force ? null : cachedModelEstimate(l);
+    if (hit != null) return hit;
+    final r = await predictOnline(l.toInput());
+    _mlCache[l.id] = r;
+    unawaited(_prefs.setString('mlCache', jsonEncode({for (final e in _mlCache.entries) e.key: e.value.toJson()})));
+    return r;
+  }
+
+  final Map<String, PredictionResult> _mlCache = {};
+  bool _mlLoaded = false;
+
+  void _loadMlCache() {
+    if (_mlLoaded) return;
+    _mlLoaded = true;
+    try {
+      final raw = _prefs.getString('mlCache');
+      if (raw == null) return;
+      (jsonDecode(raw) as Map<String, dynamic>).forEach((k, v) {
+        _mlCache[k] = PredictionResult.fromJson(Map<String, dynamic>.from(v as Map));
+      });
+    } catch (_) {}
+  }
 
   // ------------------------------------------------------- profile photo api
   /// [jpegBytes] must already be small (the picker resizes to 480 px). Returns an error text or null.

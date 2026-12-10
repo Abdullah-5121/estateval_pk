@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../core/theme.dart';
 import '../widgets/glass.dart';
 import '../models/property.dart';
+import '../services/predictor_service.dart';
 import '../state/app_state.dart';
 import '../widgets/common.dart';
 import 'result_screen.dart';
@@ -24,6 +25,7 @@ class _PredictingScreenState extends State<PredictingScreen> with SingleTickerPr
   Timer? _timer;
   int _step = 0;
   String? _error;
+  bool _offline = false;
 
   static const _steps = ['Location & area factors', 'Property features', 'Running prediction model…'];
 
@@ -45,6 +47,7 @@ class _PredictingScreenState extends State<PredictingScreen> with SingleTickerPr
     final nav = Navigator.of(context);
     setState(() {
       _error = null;
+      _offline = false;
       _step = 0;
     });
     _timer?.cancel();
@@ -53,11 +56,19 @@ class _PredictingScreenState extends State<PredictingScreen> with SingleTickerPr
     });
     try {
       final minWait = Future<void>.delayed(const Duration(milliseconds: 1800));
-      final result = await app.predictor.predict(widget.input);
+      final result = await app.predictOnline(widget.input);
       await minWait;
       if (!mounted) return;
       final rec = app.addValuation(widget.input, result);
       nav.pushReplacement(MaterialPageRoute(builder: (_) => ResultScreen(record: rec)));
+    } on ModelOfflineException {
+      _timer?.cancel();
+      if (mounted) {
+        setState(() {
+          _offline = true;
+          _error = 'Connect to the internet to get a price estimate';
+        });
+      }
     } catch (_) {
       _timer?.cancel();
       if (mounted) setState(() => _error = 'Could not get an estimate. Please try again.');
@@ -80,9 +91,19 @@ class _PredictingScreenState extends State<PredictingScreen> with SingleTickerPr
                       ? Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.error_outline_rounded, size: 56, color: AppColors.danger),
+                            Icon(_offline ? Icons.wifi_off_rounded : Icons.error_outline_rounded,
+                                size: 56, color: _offline ? AppColors.warning : AppColors.danger),
                             const SizedBox(height: 16),
-                            Text(_error!, textAlign: TextAlign.center, style: ts(15, w: FontWeight.w600)),
+                            Text(_error!, textAlign: TextAlign.center, style: ts(16, w: FontWeight.w700)),
+                            if (_offline) ...[
+                              const SizedBox(height: 8),
+                              Text(
+                                'The price model runs online. Check your connection and try again. '
+                                'If the server was asleep it can take up to a minute to wake up.',
+                                textAlign: TextAlign.center,
+                                style: ts(13, color: context.muted),
+                              ),
+                            ],
                             const SizedBox(height: 20),
                             SizedBox(width: 180, child: PrimaryButton(label: 'Try again', onPressed: _run)),
                           ],

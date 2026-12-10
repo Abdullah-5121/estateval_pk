@@ -20,6 +20,14 @@ abstract class PricePredictor {
   Future<PredictionResult> predict(PropertyInput input);
 }
 
+/// The hosted model could not be reached (offline, server asleep or an error), so the app has
+/// no real estimate to show. Screens turn this into "connect to the internet".
+class ModelOfflineException implements Exception {
+  const ModelOfflineException();
+  @override
+  String toString() => 'ModelOfflineException';
+}
+
 /// Demo estimator so the app is fully usable before the real model exists.
 /// NOT a trained model - results are illustrative only.
 class MockPricePredictor implements PricePredictor {
