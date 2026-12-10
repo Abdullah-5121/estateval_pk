@@ -36,15 +36,15 @@ class AuroraBackground extends StatelessWidget {
               end: Alignment.bottomRight,
               colors: dark
                   ? const [Color(0xFF06100E), Color(0xFF0A1A1F), Color(0xFF0D1426)]
-                  : const [Color(0xFFE2F6EE), Color(0xFFE8F1FB), Color(0xFFF2EFFF)],
+                  : const [Color(0xFFB7EBD8), Color(0xFFC3D9FA), Color(0xFFDCCFFF)],
             ),
           ),
           child: Stack(
             children: [
-              _blob(const Alignment(-1.1, -0.85), 380, AppColors.primaryBright, dark ? 0.34 : 0.30),
-              _blob(const Alignment(1.2, -0.15), 340, AppColors.violet, dark ? 0.26 : 0.16),
-              _blob(const Alignment(-0.7, 1.15), 400, AppColors.accent, dark ? 0.14 : 0.20),
-              _blob(const Alignment(1.0, 0.95), 300, AppColors.sky, dark ? 0.18 : 0.14),
+              _blob(const Alignment(-1.1, -0.85), dark ? 380 : 440, AppColors.primaryBright, dark ? 0.34 : 0.60),
+              _blob(const Alignment(1.2, -0.15), dark ? 340 : 400, AppColors.violet, dark ? 0.26 : 0.42),
+              _blob(const Alignment(-0.7, 1.15), dark ? 400 : 460, AppColors.accent, dark ? 0.14 : 0.45),
+              _blob(const Alignment(1.0, 0.95), dark ? 300 : 360, AppColors.sky, dark ? 0.18 : 0.45),
             ],
           ),
         ),
@@ -80,16 +80,24 @@ class GlassScaffold extends StatelessWidget {
 /// (use it only for a few static surfaces such as the bottom bar and dialogs).
 BoxDecoration glassDecoration(BuildContext context, {double radius = 20, bool shadow = false, Color? fill}) {
   final dark = context.isDark;
+  // Without an explicit fill the panel gets a diagonal sheen (brighter top-left), which is what
+  // makes it read as glass. Light mode also always gets a soft shadow so the panels lift off the colour.
+  final sheen = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: dark ? const [Color(0x1FFFFFFF), Color(0x0AFFFFFF)] : const [Color(0xA6FFFFFF), Color(0x4DFFFFFF)],
+  );
   return BoxDecoration(
-    color: fill ?? context.surface,
+    color: fill,
+    gradient: fill == null ? sheen : null,
     borderRadius: BorderRadius.circular(radius),
-    border: Border.all(color: context.glassBorder),
-    boxShadow: shadow
+    border: Border.all(color: context.glassBorder, width: dark ? 1 : 1.2),
+    boxShadow: shadow || !dark
         ? [
             BoxShadow(
-              color: (dark ? Colors.black : AppColors.primaryDark).withValues(alpha: dark ? 0.35 : 0.10),
-              blurRadius: 24,
-              offset: const Offset(0, 8),
+              color: (dark ? Colors.black : const Color(0xFF0E5C6B)).withValues(alpha: dark ? 0.35 : (shadow ? 0.16 : 0.10)),
+              blurRadius: shadow ? 24 : 18,
+              offset: Offset(0, shadow ? 8 : 6),
             ),
           ]
         : null,
@@ -119,7 +127,7 @@ class GlassPanel extends StatelessWidget {
         child: Container(
           padding: padding,
           decoration: BoxDecoration(
-            color: dark ? const Color(0x33101C19) : const Color(0xB3FFFFFF),
+            color: dark ? const Color(0x33101C19) : const Color(0x8CFFFFFF),
             borderRadius: BorderRadius.circular(radius),
             border: Border.all(color: context.glassBorder),
           ),
