@@ -9,6 +9,7 @@ import '../widgets/fx.dart';
 import 'login_screen.dart';
 import 'main_shell.dart';
 import 'onboarding_screen.dart';
+import 'verify_email_screen.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -28,7 +29,7 @@ class _SplashScreenState extends State<SplashScreen> {
     final s = context.read<AppState>();
     final Widget next = !s.onboardingSeen
         ? const OnboardingScreen()
-        : (s.loggedIn ? const MainShell() : const LoginScreen());
+        : (s.loggedIn ? (s.needsEmailVerification ? const VerifyEmailScreen() : const MainShell()) : const LoginScreen());
     Navigator.of(context).pushReplacement(fadeRoute(next));
   }
 
