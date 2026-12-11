@@ -10,6 +10,7 @@ import '../widgets/glass.dart';
 import '../widgets/google_logo.dart';
 import 'main_shell.dart';
 import 'signup_screen.dart';
+import 'verify_email_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -87,7 +88,8 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => _success = true);
     await Future<void>.delayed(const Duration(milliseconds: 900));
     if (!mounted) return;
-    Navigator.of(context).pushAndRemoveUntil(fadeRoute(const MainShell()), (r) => false);
+    final next = context.read<AppState>().needsEmailVerification ? const VerifyEmailScreen() : const MainShell();
+    Navigator.of(context).pushAndRemoveUntil(fadeRoute(next), (r) => false);
   }
 
   @override

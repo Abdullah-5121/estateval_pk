@@ -8,6 +8,7 @@ import '../widgets/common.dart';
 import '../widgets/fx.dart';
 import '../widgets/glass.dart';
 import 'main_shell.dart';
+import 'verify_email_screen.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -55,7 +56,8 @@ class _SignupScreenState extends State<SignupScreen> {
     setState(() => _success = true);
     await Future<void>.delayed(const Duration(milliseconds: 900));
     if (!mounted) return;
-    Navigator.of(context).pushAndRemoveUntil(fadeRoute(const MainShell()), (r) => false);
+    final next = context.read<AppState>().needsEmailVerification ? const VerifyEmailScreen(justSent: true) : const MainShell();
+    Navigator.of(context).pushAndRemoveUntil(fadeRoute(next), (r) => false);
   }
 
   @override

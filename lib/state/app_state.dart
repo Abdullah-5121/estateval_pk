@@ -107,7 +107,7 @@ class AppState extends ChangeNotifier {
       } catch (_) {}
     }
     _loadPhoto(_prefs.getString('photo'));
-    if (_cloudUser != null) unawaited(_syncFromCloud());
+    if (_cloudUser != null && _cloudUser!.emailVerified) unawaited(_syncFromCloud());
   }
 
   // ---------------------------------------------------------------- auth
@@ -168,7 +168,7 @@ class AppState extends ChangeNotifier {
     a.name = name.trim();
     final u = _cloudUser;
     if (u != null) {
-      _cloudUser = AuthUser(uid: u.uid, name: a.name, email: u.email);
+      _cloudUser = AuthUser(uid: u.uid, name: a.name, email: u.email, emailVerified: u.emailVerified);
       unawaited(_auth!.updateDisplayName(a.name).catchError((Object _) {}));
       unawaited(_store!.saveProfile(_cloudUser!).catchError((Object _) {}));
     } else {
@@ -196,6 +196,24 @@ class AppState extends ChangeNotifier {
 
   Future<String?> sendPasswordReset(String email) => _auth!.sendPasswordReset(email);
 
+  // ------------------------------------------------------ email verification
+  /// True for a signed-in email/password account whose email has not been confirmed yet.
+  bool get needsEmailVerification => _cloudUser != null && !_cloudUser!.emailVerified;
+
+  Future<String?> resendVerification() => _auth!.sendEmailVerification();
+
+  /// Asks Firebase again. On success the account is marked verified and its cloud data is synced.
+  Future<bool> checkEmailVerified() async {
+    final u = _cloudUser;
+    if (u == null) return false;
+    if (u.emailVerified) return true;
+    if (!await _auth!.refreshEmailVerified()) return false;
+    _cloudUser = AuthUser(uid: u.uid, name: u.name, email: u.email, emailVerified: true);
+    notifyListeners();
+    await _syncFromCloud();
+    return true;
+  }
+
   Future<String?> _finishCloud(AuthResult r) async {
     final u = r.user;
     if (u == null) return r.error ?? 'Could not sign in.';
@@ -211,7 +229,7 @@ class AppState extends ChangeNotifier {
     } catch (_) {
       // Profile will be written on the next successful sync.
     }
-    await _syncFromCloud();
+    if (u.emailVerified) await _syncFromCloud();
     return null;
   }
 

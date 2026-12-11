@@ -39,6 +39,12 @@ class FakeAuth implements AuthService {
   Future<String?> sendPasswordReset(String email) async => accounts.containsKey(email) ? null : 'Incorrect email or password.';
 
   @override
+  Future<String?> sendEmailVerification() async => null;
+
+  @override
+  Future<bool> refreshEmailVerified() async => true;
+
+  @override
   Future<void> updateDisplayName(String name) async {}
 
   @override

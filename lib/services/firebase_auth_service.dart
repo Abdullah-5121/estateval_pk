@@ -20,7 +20,7 @@ class FirebaseAuthService implements AuthService {
     final email = u.email ?? '';
     var n = (name ?? u.displayName ?? '').trim();
     if (n.isEmpty) n = email.contains('@') ? email.split('@').first : 'User';
-    return AuthUser(uid: u.uid, name: n, email: email);
+    return AuthUser(uid: u.uid, name: n, email: email, emailVerified: u.emailVerified);
   }
 
   @override
@@ -33,6 +33,9 @@ class FirebaseAuthService implements AuthService {
       final user = cred.user;
       if (user == null) return const AuthResult.failure('Could not create the account.');
       await user.updateDisplayName(name.trim());
+      try {
+        await user.sendEmailVerification(); // the person can ask for another one on the verify screen
+      } catch (_) {}
       return AuthResult.success(_map(user, name: name)!);
     } on FirebaseAuthException catch (e) {
       return AuthResult.failure(_message(e));
@@ -86,6 +89,28 @@ class FirebaseAuthService implements AuthService {
       return _message(e);
     } catch (_) {
       return 'Something went wrong. Check your connection and try again.';
+    }
+  }
+
+  @override
+  Future<String?> sendEmailVerification() async {
+    try {
+      await _auth.currentUser?.sendEmailVerification();
+      return null;
+    } on FirebaseAuthException catch (e) {
+      return _message(e);
+    } catch (_) {
+      return 'Something went wrong. Check your connection and try again.';
+    }
+  }
+
+  @override
+  Future<bool> refreshEmailVerified() async {
+    try {
+      await _auth.currentUser?.reload();
+      return _auth.currentUser?.emailVerified ?? false;
+    } catch (_) {
+      return false;
     }
   }
 
