@@ -49,7 +49,10 @@ class _HomeScreenState extends State<HomeScreen> {
     }).toList();
   }
 
-  void _open(Listing l) => Navigator.of(context).push(slideUpRoute(PropertyDetailScreen(listing: l)));
+  void _open(Listing l) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    Navigator.of(context).push(slideUpRoute(PropertyDetailScreen(listing: l)));
+  }
 
   Future<void> _refresh() async {
     await Future<void>.delayed(const Duration(milliseconds: 700));
@@ -75,6 +78,7 @@ class _HomeScreenState extends State<HomeScreen> {
         onRefresh: _refresh,
         color: AppColors.primary,
         child: CustomScrollView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
           slivers: [
             SliverPadding(

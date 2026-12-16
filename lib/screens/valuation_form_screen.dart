@@ -68,8 +68,8 @@ class _ValuationFormScreenState extends State<ValuationFormScreen> {
       child: GestureDetector(
         onTap: () => FocusScope.of(context).unfocus(),
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 12, 24, kNavSpace + 16),
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: const EdgeInsets.fromLTRB(24, 12, 24, kNavSpace + 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

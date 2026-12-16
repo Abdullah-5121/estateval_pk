@@ -157,6 +157,7 @@ class ProfileScreen extends StatelessWidget {
 
     return SafeArea(
       child: ListView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: const EdgeInsets.fromLTRB(24, 12, 24, kNavSpace + 16),
         children: [
           Center(
