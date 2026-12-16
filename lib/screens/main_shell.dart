@@ -58,6 +58,7 @@ class _BottomNav extends StatelessWidget {
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onTap: () {
+                      FocusManager.instance.primaryFocus?.unfocus(); // close the keyboard when switching tabs
                       if (i != index) HapticFeedback.selectionClick();
                       onTap(i);
                     },

@@ -15,10 +15,11 @@ import 'main_shell.dart';
 /// The person opens the link in the email; this screen notices on its own (every few seconds
 /// and whenever the app comes back to the front) and continues into the app.
 class VerifyEmailScreen extends StatefulWidget {
-  const VerifyEmailScreen({super.key, this.justSent = false});
+  const VerifyEmailScreen({super.key, this.autoSend = false});
 
-  /// True right after sign-up, when the first email was just sent (starts the resend timer).
-  final bool justSent;
+  /// Send the verification email as soon as the screen opens (after sign-up or log-in).
+  /// The result is shown on screen, so a failed send is never silent.
+  final bool autoSend;
 
   @override
   State<VerifyEmailScreen> createState() => _VerifyEmailScreenState();
@@ -32,12 +33,14 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> with WidgetsBindi
   bool _checking = false;
   bool _verified = false;
   bool _sending = false;
+  String? _status; // last send result, shown under the address
+  bool _statusIsError = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    if (widget.justSent) _startCooldown();
+    if (widget.autoSend) WidgetsBinding.instance.addPostFrameCallback((_) => _resend());
     _poll = Timer.periodic(const Duration(seconds: 4), (_) => _check(silent: true));
   }
 
@@ -92,9 +95,12 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> with WidgetsBindi
     setState(() => _sending = true);
     final err = await app.resendVerification();
     if (!mounted) return;
-    setState(() => _sending = false);
+    setState(() {
+      _sending = false;
+      _statusIsError = err != null;
+      _status = err ?? 'Email sent. It can take a minute - also check Spam / Promotions.';
+    });
     if (err == null) _startCooldown();
-    toast(context, err ?? 'Verification email sent. Check your inbox.');
   }
 
   Future<void> _useAnother() async {
@@ -111,6 +117,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> with WidgetsBindi
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: const EdgeInsets.all(24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -147,6 +154,14 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> with WidgetsBindi
                 if (!_verified) ...[
                   const SizedBox(height: 4),
                   Text(email, textAlign: TextAlign.center, style: ts(15, w: FontWeight.w700, color: AppColors.primary)),
+                  if (_sending || _status != null) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      _sending ? 'Sending the email…' : _status!,
+                      textAlign: TextAlign.center,
+                      style: ts(13, w: FontWeight.w600, color: _statusIsError ? AppColors.danger : AppColors.primary),
+                    ),
+                  ],
                   const SizedBox(height: 18),
                   AppCard(
                     child: Column(children: [

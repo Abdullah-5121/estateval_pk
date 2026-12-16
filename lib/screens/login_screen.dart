@@ -88,7 +88,7 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => _success = true);
     await Future<void>.delayed(const Duration(milliseconds: 900));
     if (!mounted) return;
-    final next = context.read<AppState>().needsEmailVerification ? const VerifyEmailScreen() : const MainShell();
+    final next = context.read<AppState>().needsEmailVerification ? const VerifyEmailScreen(autoSend: true) : const MainShell();
     Navigator.of(context).pushAndRemoveUntil(fadeRoute(next), (r) => false);
   }
 
@@ -98,6 +98,7 @@ class _LoginScreenState extends State<LoginScreen> {
       body: Stack(children: [
         SafeArea(
         child: SingleChildScrollView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
           child: Form(
             key: _form,

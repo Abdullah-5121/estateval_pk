@@ -33,9 +33,6 @@ class FirebaseAuthService implements AuthService {
       final user = cred.user;
       if (user == null) return const AuthResult.failure('Could not create the account.');
       await user.updateDisplayName(name.trim());
-      try {
-        await user.sendEmailVerification(); // the person can ask for another one on the verify screen
-      } catch (_) {}
       return AuthResult.success(_map(user, name: name)!);
     } on FirebaseAuthException catch (e) {
       return AuthResult.failure(_message(e));
@@ -147,6 +144,12 @@ class FirebaseAuthService implements AuthService {
         return 'Too many attempts. Try again in a few minutes.';
       case 'network-request-failed':
         return 'No internet connection.';
+      case 'quota-exceeded':
+        return 'Firebase email limit reached for today. Try again tomorrow.';
+      case 'requires-recent-login':
+      case 'user-token-expired':
+      case 'user-not-found-or-signed-out':
+        return 'Please log out and log in again, then resend the email.';
       case 'operation-not-allowed':
         return 'This sign-in method is not enabled in the Firebase console.';
       default:

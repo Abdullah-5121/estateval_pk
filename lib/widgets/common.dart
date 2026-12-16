@@ -303,6 +303,7 @@ Future<T?> showPickerSheet<T>(
             ),
             Flexible(
               child: ListView(
+                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                 shrinkWrap: true,
                 children: [
                   for (final e in items)
